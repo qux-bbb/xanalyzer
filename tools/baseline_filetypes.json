@@ -1,0 +1,373 @@
+{
+ "3ba5350ecef80a058f5e72ee2ee80c69d7718b9d344ff4a661e1ccfbb1d119f9_broken_zip": {
+  "exts": [
+   ".zip"
+  ],
+  "type": "Zip archive data, at least v2.0 to extract"
+ },
+ "47502fe8e2f99eeff7a4939eab9858ebc3e4ab7bde8e615cfc4066d13cd860be_test_get_special_str_speed": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32+ executable (GUI) x86-64, for MS Windows"
+ },
+ "Hello32.dll_": {
+  "exts": [
+   ".dll"
+  ],
+  "type": "PE32 executable (DLL) (GUI) Intel 80386, for MS Windows"
+ },
+ "Hello32.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (console) Intel 80386, for MS Windows"
+ },
+ "Hello32.sys_": {
+  "exts": [
+   ".sys"
+  ],
+  "type": "PE32 executable (native) Intel 80386, for MS Windows"
+ },
+ "Hello64.dll_": {
+  "exts": [
+   ".dll"
+  ],
+  "type": "PE32+ executable (DLL) (GUI) x86-64, for MS Windows"
+ },
+ "Hello64.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32+ executable (console) x86-64, for MS Windows"
+ },
+ "Hello64.sys_": {
+  "exts": [
+   ".sys"
+  ],
+  "type": "PE32+ executable (native) x86-64, for MS Windows"
+ },
+ "HelloB_resource_pe.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (console) Intel 80386, for MS Windows"
+ },
+ "HelloCSharp.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS Windows"
+ },
+ "HelloCSharp.exe_append_data_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS Windows"
+ },
+ "Hello_upx.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (console) Intel 80386, for MS Windows, UPX compressed"
+ },
+ "Inno_mysetup.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (GUI) Intel 80386, for MS Windows"
+ },
+ "SetupTest.msi_": {
+  "exts": [
+   ".msi"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 10.0, MSI Installer, Create Time/Date: Mon Jun 21 07:00:00 1999, Name of Creating Application: Windows Installer, Security: 1, Code page: 936, Template: Intel;2052, Number of Pages: 200, Revision Number: {438344FA-4E28-411D-9B47-5211DCDD018E}, Title: SetupTest, Author: HelloWorld Inc., Number of Words: 2, Last Saved Time/Date: *Bad* 0x0f0537006612164b, Last Printed: *Bad* 0x0f0537006612164b"
+ },
+ "a3398f91815a1a025fd19ce86b9fb88160047b5d78973b352d266ef1bd971e6d_zeus_prg_40": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "MS-DOS executable"
+ },
+ "app-debug.apk_": {
+  "exts": [
+   ".apk"
+  ],
+  "type": "Zip archive data, APK(Android application package)"
+ },
+ "d32e87c4b81738b45db582db8293293096637f5d50af7dd5d9a0162a0747498a_blackmoon_common_upx": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (GUI) Intel 80386 (stripped to external PDB), for MS Windows, UPX compressed"
+ },
+ "hello.7z_": {
+  "exts": [
+   ".7z"
+  ],
+  "type": "7-zip archive data, version 0.4"
+ },
+ "hello.avi_": {
+  "exts": [
+   ".avi"
+  ],
+  "type": "RIFF (little-endian) data, AVI, 1920 x 1080, ~24 fps, video: H.264 X.264 or H.264, audio: (stereo, 48000 Hz)"
+ },
+ "hello.bmp_": {
+  "exts": [
+   ".bmp"
+  ],
+  "type": "PC bitmap, Windows 3.x format, 70 x 70 x 24"
+ },
+ "hello.flv_": {
+  "exts": [
+   ".flv"
+  ],
+  "type": "Macromedia Flash Video"
+ },
+ "hello.gif_": {
+  "exts": [
+   ".gif"
+  ],
+  "type": "GIF image data, version 89a, 196 x 215"
+ },
+ "hello.jpg_": {
+  "exts": [
+   ".jpg"
+  ],
+  "type": "JPEG image data, JFIF standard 1.01, resolution (DPI), density 120x120, segment length 16, comment: \"Software: Snipaste\", baseline, precision 8, 70x70, frames 3"
+ },
+ "hello.jpg_append_data_": {
+  "exts": [
+   ".jpg"
+  ],
+  "type": "JPEG image data, JFIF standard 1.01, resolution (DPI), density 120x120, segment length 16, comment: \"Software: Snipaste\", baseline, precision 8, 70x70, frames 3"
+ },
+ "hello.mp3_": {
+  "exts": [
+   ".mp3"
+  ],
+  "type": "Audio file with ID3 version 2.4.0, contains:MPEG ADTS, layer III, v1, 256 kbps, 48 kHz, Stereo"
+ },
+ "hello.mp4_": {
+  "exts": [
+   ".mp4"
+  ],
+  "type": "ISO Media, MP4 Base Media v1 [IS0 14496-12:2003]"
+ },
+ "hello.pdf_": {
+  "exts": [
+   ".pdf"
+  ],
+  "type": "PDF document, version 1.7"
+ },
+ "hello.png_": {
+  "exts": [
+   ".png"
+  ],
+  "type": "PNG image data, 70 x 70, 8-bit/color RGB, non-interlaced"
+ },
+ "hello.rar_": {
+  "exts": [
+   ".rar"
+  ],
+  "type": "RAR archive data, v5"
+ },
+ "hello.tar.gz_": {
+  "exts": [
+   ".gz",
+   ".tar.gz"
+  ],
+  "type": "gzip compressed data, from Unix"
+ },
+ "hello.zip_": {
+  "exts": [
+   ".zip"
+  ],
+  "type": "Zip archive data, at least v1.0 to extract"
+ },
+ "hello32_elf": {
+  "exts": [],
+  "type": "ELF 32-bit LSB shared object, Intel 80386, version 1 (SYSV)"
+ },
+ "hello32_elf_append_data_": {
+  "exts": [],
+  "type": "ELF 32-bit LSB shared object, Intel 80386, version 1 (SYSV)"
+ },
+ "hello64_elf": {
+  "exts": [],
+  "type": "ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)"
+ },
+ "hello64_elf_shc_": {
+  "exts": [],
+  "type": "ELF 64-bit LSB shared object, x86-64, version 1 (SYSV)"
+ },
+ "hello64_elf_static_upx_": {
+  "exts": [],
+  "type": "ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux)"
+ },
+ "hello_bash.sh_": {
+  "exts": [
+   ".sh"
+  ],
+  "type": "Bourne-Again shell script, ASCII text executable, with CRLF line terminators"
+ },
+ "hello_sh.sh_": {
+  "exts": [
+   ".sh"
+  ],
+  "type": "POSIX shell script, ASCII text executable, with CRLF line terminators"
+ },
+ "http.pcap_": {
+  "exts": [
+   ".pcap"
+  ],
+  "type": "tcpdump capture file (little-endian) - version 2.4 (Ethernet, capture length 65535)"
+ },
+ "http.pcapng_": {
+  "exts": [
+   ".pcapng"
+  ],
+  "type": "pcap-ng capture file - version 1.0"
+ },
+ "java.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32+ executable (console) x86-64, for MS Windows"
+ },
+ "nsis_example1.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32 executable (GUI) Intel 80386, for MS Windows, Nullsoft Installer self-extracting archive"
+ },
+ "office.doc_": {
+  "exts": [
+   ".doc"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 10.0, Code page: 936, Template: Normal.dotm, Revision Number: 2, Name of Creating Application: Microsoft Office Word, Total Editing Time: 01:00, Create Time/Date: Mon Mar 21 14:52:00 2022, Last Saved Time/Date: Mon Mar 21 14:52:00 2022, Number of Pages: 1, Number of Words: 0, Number of Characters: 5, Security: 0"
+ },
+ "office.docx_": {
+  "exts": [
+   ".docx"
+  ],
+  "type": "Microsoft Word 2007+"
+ },
+ "office.ppt_": {
+  "exts": [
+   ".ppt"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 10.0, Code page: 936, Title: hello, Revision Number: 1, Name of Creating Application: Microsoft Office PowerPoint, Total Editing Time: 00:32, Create Time/Date: *Bad* 0x3a6042146238212b, Last Saved Time/Date: *Bad* 0x2756cd006238214c, Number of Words: 2"
+ },
+ "office.pptx_": {
+  "exts": [
+   ".pptx"
+  ],
+  "type": "Microsoft PowerPoint 2007+"
+ },
+ "office.xls_": {
+  "exts": [
+   ".xls"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 10.0, Code page: 936, Name of Creating Application: Microsoft Excel, Create Time/Date: Mon Mar 21 14:56:06 2022, Last Saved Time/Date: Mon Mar 21 14:56:41 2022, Security: 0"
+ },
+ "office.xlsx_": {
+  "exts": [
+   ".xlsx"
+  ],
+  "type": "Microsoft Excel 2007+"
+ },
+ "pyinstaller_pack.exe_": {
+  "exts": [
+   ".exe"
+  ],
+  "type": "PE32+ executable (console) x86-64, for MS Windows"
+ },
+ "special_str.txt": {
+  "exts": [
+   ".txt"
+  ],
+  "type": "ASCII text, with CRLF line terminators"
+ },
+ "special_wide_str.txt": {
+  "exts": [],
+  "type": "Little-endian UTF-16 Unicode text, with CRLF line terminators"
+ },
+ "str.txt": {
+  "exts": [
+   ".txt"
+  ],
+  "type": "ASCII text, with CRLF line terminators"
+ },
+ "wide_str.txt": {
+  "exts": [],
+  "type": "Little-endian UTF-16 Unicode text, with CRLF line terminators"
+ },
+ "wps.doc_": {
+  "exts": [
+   ".doc",
+   ".wps"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Author: q, Template: Normal, Last Saved By: q, Revision Number: 1, Create Time/Date: Mon Mar 21 15:01:00 2022, Last Saved Time/Date: Mon Mar 21 15:02:37 2022, Number of Pages: 1, Number of Words: 0, Number of Characters: 0, Name of Creating Application: WPS , Security: 0"
+ },
+ "wps.docx_": {
+  "exts": [
+   ".docx"
+  ],
+  "type": "Microsoft Word 2007+"
+ },
+ "wps.dps_": {
+  "exts": [
+   ".ppt",
+   ".dps"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Last Saved By: q, Revision Number: 17, Create Time/Date: Wed Jun 19 02:08:00 2019, Last Saved Time/Date: Mon Mar 21 15:04:30 2022, Number of Words: 10, Name of Creating Application: WPS "
+ },
+ "wps.et_": {
+  "exts": [
+   ".xls",
+   ".et"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Author: q, Last Saved By: q, Create Time/Date: Mon Mar 21 15:02:00 2022, Last Saved Time/Date: Mon Mar 21 15:05:03 2022, Name of Creating Application: WPS "
+ },
+ "wps.ppt_": {
+  "exts": [
+   ".ppt",
+   ".dps"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Last Saved By: q, Revision Number: 17, Create Time/Date: Wed Jun 19 02:08:00 2019, Last Saved Time/Date: Mon Mar 21 15:04:02 2022, Number of Words: 10, Name of Creating Application: WPS "
+ },
+ "wps.pptx_": {
+  "exts": [
+   ".pptx"
+  ],
+  "type": "Microsoft PowerPoint 2007+"
+ },
+ "wps.wps_": {
+  "exts": [
+   ".doc",
+   ".wps"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Author: q, Template: Normal, Last Saved By: q, Revision Number: 1, Create Time/Date: Mon Mar 21 15:01:00 2022, Last Saved Time/Date: Mon Mar 21 15:04:47 2022, Number of Pages: 1, Number of Words: 0, Number of Characters: 0, Name of Creating Application: WPS Office_11.1.0.10938_F1E327B, Security: 0"
+ },
+ "wps.xls_": {
+  "exts": [
+   ".xls",
+   ".et"
+  ],
+  "type": "Composite Document File V2 Document, Little Endian, Os: Windows, Version 6.1, Code page: 1200, Locale ID: 2052, Author: q, Last Saved By: q, Create Time/Date: Mon Mar 21 15:02:48 2022, Last Saved Time/Date: Mon Mar 21 15:03:20 2022, Name of Creating Application: WPS "
+ },
+ "wps.xlsx_": {
+  "exts": [
+   ".xlsx"
+  ],
+  "type": "Microsoft Excel 2007+"
+ },
+ "中文名测试.txt": {
+  "exts": [
+   ".txt"
+  ],
+  "type": "UTF-8 Unicode text, with no line terminators"
+ }
+}
