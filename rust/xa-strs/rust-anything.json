@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\files\\projects\\xanalyzer",
+  "unit": "xanalyzer/strscan.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "xa-strs",
+  "exports": [
+    {
+      "name": "find_strs",
+      "file": "xanalyzer/strscan.py",
+      "line": 16,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "minstrlen",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "4"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "find_wide_strs",
+      "file": "xanalyzer/strscan.py",
+      "line": 21,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "minstrlen",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "4"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "find_special_strs",
+      "file": "xanalyzer/strscan.py",
+      "line": 28,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "find_special_wide_strs",
+      "file": "xanalyzer/strscan.py",
+      "line": 41,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "windows_style_file_size",
+      "file": "xanalyzer/strscan.py",
+      "line": 57,
+      "params": [
+        {
+          "name": "tmp_size",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

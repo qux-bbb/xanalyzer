@@ -1,7 +1,6 @@
 import io
 import json
 import os
-import re
 from hashlib import md5, sha256
 from pathlib import Path
 from zipfile import ZipFile
@@ -13,6 +12,13 @@ from xanalyzer.config import Config
 from xanalyzer.file_process.elf import ElfAnalyzer
 from xanalyzer.file_process.pe import PeAnalyzer
 from xanalyzer.file_process.jpg import JpgAnalyzer
+from xanalyzer.strscan import (
+    find_special_strs,
+    find_special_wide_strs,
+    find_strs,
+    find_wide_strs,
+    windows_style_file_size,
+)
 from xanalyzer.utils import log
 
 
@@ -21,6 +27,7 @@ class FileAnalyzer:
 
     def __init__(self, file_path, minstrlen=4):
         self.file_path = file_path
+        self.minstrlen = minstrlen
         self.file_size = os.path.getsize(self.file_path)
         the_file = open(self.file_path, "rb")
         the_content = the_file.read()
@@ -28,10 +35,6 @@ class FileAnalyzer:
         self.file_type, self.possible_extension_names = self.guess_type_and_ext(
             the_content
         )
-
-        minstrlen_bytes = str(minstrlen).encode()
-        self.str_re = re.compile(rb"[\x20-\x7e]{"+minstrlen_bytes+rb",}")
-        self.wide_str_re = re.compile(rb"(?:[\x20-\x7e]\x00){"+minstrlen_bytes+rb",}")
 
         self.packer_list = []
         self.pe_resource_type_list = []
@@ -165,45 +168,8 @@ class FileAnalyzer:
 
     @staticmethod
     def get_windows_style_file_size(tmp_size):
-        """
-        得到windows风格的文件大小展示
-        参考: https://stackoverflow.com/a/1094933/7164926
-        [0, 1024字节): 直接展示size
-        [1024字节, 1000YB):
-            如果整数位数大于3，则以下一单位计数；
-            如果整数位数为3，保留整数位置，有小数则略去；
-            如果整数位数小于3，以小数展示
-                小数展示规则：整数位数和小数位数加起来共3位显示(不包括小数点)，后面数字略去
-        [1000YB, +): 直接展示size
-        """
-        if tmp_size == 0:
-            return "0 字节"
-
-        bytes_size = " ({} 字节)".format(format(tmp_size, ","))
-        if tmp_size < 1024:
-            return f"{tmp_size} 字节{bytes_size}"
-        tmp_formatted_size = 0
-        tmp_unit = ""
-        for unit in ["字节", "KB", "MB", "GB", "TB", "PB", "EB", "ZB"]:
-            if abs(tmp_size) < 1000.0:
-                tmp_formatted_size = tmp_size
-                tmp_unit = unit
-                break
-            tmp_size /= 1024.0
-        else:
-            tmp_formatted_size = tmp_size
-            tmp_unit = "YB"
-
-        if tmp_unit == "YB" and tmp_formatted_size >= 1000:
-            return f"{tmp_formatted_size} YB{bytes_size}"
-
-        tmp_formatted_size = str(tmp_formatted_size)
-        if "." in tmp_formatted_size[:3]:
-            formatted_size = "{:0<4}".format(tmp_formatted_size[:4])
-        else:
-            formatted_size = tmp_formatted_size[:3]
-
-        return f"{formatted_size} {tmp_unit}{bytes_size}"
+        """得到windows风格的文件大小展示"""
+        return windows_style_file_size(tmp_size)
 
     def get_md5_sha256(self):
         the_file = open(self.file_path, "rb")
@@ -217,48 +183,25 @@ class FileAnalyzer:
         the_file = open(self.file_path, "rb")
         file_content = the_file.read()
         the_file.close()
-        all_strs = re.findall(self.str_re, file_content)
-        return all_strs
+        return find_strs(file_content, self.minstrlen)
 
     def get_wide_strs(self):
         the_file = open(self.file_path, "rb")
         file_content = the_file.read()
         the_file.close()
-        all_strs = re.findall(self.wide_str_re, file_content)
-        return all_strs
+        return find_wide_strs(file_content, self.minstrlen)
 
     def get_special_strs(self):
         the_file = open(self.file_path, "rb")
         file_content = the_file.read()
         the_file.close()
-        tmp_base64_strs = re.findall(rb"[A-Za-z0-9+/]{14,}={0,2}", file_content)
-        possible_base64_strs = []
-        for tmp_base64_str in tmp_base64_strs:
-            # 过滤hex字符串
-            if re.match(rb"(?:[A-Fa-f0-9]{2}){5,}", tmp_base64_str):
-                continue
-            possible_base64_strs.append(tmp_base64_str)
-        hex_strs = re.findall(rb"(?:[A-Fa-f0-9]{2}){5,}", file_content)
-        special_strs = possible_base64_strs + hex_strs
-        return special_strs
+        return find_special_strs(file_content)
 
     def get_special_wide_strs(self):
         the_file = open(self.file_path, "rb")
         file_content = the_file.read()
         the_file.close()
-        tmp_base64_strs = re.findall(
-            rb"(?:[A-Za-z0-9+/]\x00){14,}(?:=\x00){0,2}",
-            file_content,
-        )
-        possible_base64_strs = []
-        for tmp_base64_str in tmp_base64_strs:
-            # 过滤hex字符串
-            if re.match(rb"(?:(?:[A-Fa-f0-9]\x00){2}){5,}", tmp_base64_str):
-                continue
-            possible_base64_strs.append(tmp_base64_str)
-        hex_strs = re.findall(rb"(?:(?:[A-Fa-f0-9]\x00){2}){5,}", file_content)
-        special_wide_strs = possible_base64_strs + hex_strs
-        return special_wide_strs
+        return find_special_wide_strs(file_content)
 
     def get_tool_recommendations(self):
         recommended_tool_names = []
