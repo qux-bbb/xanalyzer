@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\files\\projects\\xanalyzer",
+  "unit": "xanalyzer/elf_info.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "xa-elf",
+  "exports": [
+    {
+      "name": "elf_size",
+      "file": "xanalyzer/elf_info.py",
+      "line": 11,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elf_packer",
+      "file": "xanalyzer/elf_info.py",
+      "line": 17,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}
