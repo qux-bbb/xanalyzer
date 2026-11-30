@@ -111,3 +111,8 @@ def guess_type_and_ext(the_content):
         the_ext = [".sh"]
 
     return the_file_type, the_ext
+
+
+def guess_ext(content):
+    """只返回扩展名列表，便于单独移植和比较"""
+    return guess_type_and_ext(content)[1]

@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "rust" / "xa-filetype" / "python"))
 
 import xa_filetype  # built PyO3 module
-from xanalyzer.file_type import guess_type_and_ext
+from xanalyzer.file_type import guess_ext
 
 FIXTURES = ROOT / "tests" / "test_data"
 
@@ -21,8 +21,8 @@ def main():
     bad = []
     for path in files:
         data = path.read_bytes()
-        py = guess_type_and_ext(data)
-        rs = xa_filetype.guess_type_and_ext(data)
+        py = guess_ext(data)
+        rs = xa_filetype.guess_ext(data)
         if py != rs:
             bad.append((path.name, py, rs))
 
@@ -36,8 +36,8 @@ def main():
 
     biggest = max(files, key=lambda p: p.stat().st_size)
     data = biggest.read_bytes()
-    for label, fn in (("python", lambda: guess_type_and_ext(data)),
-                      ("rust", lambda: xa_filetype.guess_type_and_ext(data))):
+    for label, fn in (("python", lambda: guess_ext(data)),
+                      ("rust", lambda: xa_filetype.guess_ext(data))):
         best = min((lambda t0=time.perf_counter(): (fn(), time.perf_counter() - t0)[1])()
                    for _ in range(3))
         print(f"{label:6s} on {biggest.name} ({len(data)/1024/1024:.1f} MB): {best*1000:.2f} ms")

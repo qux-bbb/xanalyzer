@@ -1,4 +1,4 @@
-﻿"""Generate rust/xa-filetype/inputs.jsonl from the fixtures.
+"""Generate rust/xa-filetype/inputs.jsonl from the fixtures.
 
 Files above MAX_BYTES are left out of the recorded cases (they make cases.jsonl huge);
 tools/filetype_check.py still checks them.
@@ -25,7 +25,7 @@ def main():
             continue
         data = path.read_bytes()
         total += len(data)
-        lines.append({"fn": "guess_type_and_ext", "args": [{"$bytes": list(data)}]})
+        lines.append({"fn": "guess_ext", "args": [{"$bytes": list(data)}]})
 
     OUT.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
     print(f"wrote {OUT} ({len(lines)} cases, {OUT.stat().st_size / 1024:.0f} KB raw {total / 1024:.0f} KB)")

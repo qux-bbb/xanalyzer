@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\files\\projects\\xanalyzer",
+  "unit": "xanalyzer/file_type.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "xa-filetype",
+  "exports": [
+    {
+      "name": "guess_ext",
+      "file": "xanalyzer/file_type.py",
+      "line": 116,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "guess_type_and_ext",
+      "file": "xanalyzer/file_type.py",
+      "line": 13,
+      "reason": "uses libmagic; the port is guess_ext"
+    }
+  ]
+}
