@@ -1,0 +1,30 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\files\\projects\\xanalyzer",
+  "unit": "xanalyzer/cert_info.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "xa-cert",
+  "exports": [
+    {
+      "name": "cert_fields",
+      "file": "xanalyzer/cert_info.py",
+      "line": 27,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}
