@@ -1,0 +1,36 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "D:\\files\\projects\\xanalyzer",
+  "unit": "xanalyzer/url_info.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "xa-url",
+  "exports": [
+    {
+      "name": "url_scan",
+      "file": "xanalyzer/url_info.py",
+      "line": 124,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "deep",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}
