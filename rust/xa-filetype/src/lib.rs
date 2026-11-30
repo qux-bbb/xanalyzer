@@ -5,6 +5,7 @@
 
 use pyo3::prelude::*;
 
+pub mod desc;
 pub mod js;
 pub mod port;
 pub mod pyconv;

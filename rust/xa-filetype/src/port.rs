@@ -16,7 +16,7 @@ use serde_json::json;
 
 static MAGIC_DB: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/magic.bin"));
 
-fn magic_db() -> &'static MagicDb {
+pub(crate) fn magic_db() -> &'static MagicDb {
     static DB: OnceLock<MagicDb> = OnceLock::new();
     DB.get_or_init(|| MagicDb::deserialize(&mut &MAGIC_DB[..]).expect("embedded magic database"))
 }
@@ -31,7 +31,7 @@ fn utf16le(text: &str) -> Vec<u8> {
 
 /// The SummaryInformation `Creating Application` property names WPS when a WPS office
 /// suite wrote the file; that is what libmagic prints and what the source looks for.
-fn written_by_wps(content: &[u8]) -> bool {
+pub(crate) fn written_by_wps(content: &[u8]) -> bool {
     let mut compound = match cfb::CompoundFile::open(Cursor::new(content)) {
         Ok(file) => file,
         Err(_) => return false,
@@ -218,6 +218,13 @@ fn exts_for(message: &str, content: &[u8]) -> Vec<String> {
         return one(".exe");
     }
     Vec::new()
+}
+
+pub(crate) fn magic_message(content: &[u8]) -> Result<String, String> {
+    let magic = magic_db()
+        .best_magic_slice(content, None)
+        .map_err(|e| format!("RuntimeError: {e}"))?;
+    Ok(magic.message())
 }
 
 pub fn guess_ext(content: Vec<u8>) -> Result<serde_json::Value, String> {
