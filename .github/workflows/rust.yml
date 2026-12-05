@@ -1,0 +1,59 @@
+name: rust
+
+on:
+  push:
+    paths:
+      - "rust/**"
+      - "xanalyzer/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/rust.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - "xanalyzer/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/rust.yml"
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: build
+        run: cargo build --release --manifest-path rust/xanalyzer/Cargo.toml
+      - name: fmt
+        run: cargo fmt --manifest-path rust/xanalyzer/Cargo.toml -- --check
+      - name: clippy
+        run: cargo clippy --manifest-path rust/xanalyzer/Cargo.toml -- -D warnings
+
+  parity:
+    name: parity (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: build rust cli
+        run: cargo build --release --manifest-path rust/xanalyzer/Cargo.toml
+      - name: python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+          pip install -e .
+      - name: pytest
+        run: python -m pytest -q
+      - name: full-corpus comparison
+        run: python tools/cli_compare.py --all
