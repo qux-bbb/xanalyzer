@@ -248,7 +248,7 @@ fn recommendations(file_type: &str, versioninfo: &[(String, String)], resource_e
     } else if file_type == "Microsoft Word 2007+" || file_type.contains("Microsoft Word 97-2003") {
         names.push("Microsoft Office Word");
     } else if file_type == "Microsoft Excel 2007+" || file_type.contains("Microsoft Excel 97-2003") {
-        names.push("Microsoft Excel");
+        names.push("Microsoft Office Excel");
     } else if file_type == "Microsoft PowerPoint 2007+"
         || file_type.contains("Microsoft PowerPoint 97-2003")
     {
