@@ -1,5 +1,12 @@
 # Change Log
 
+### 1.3.0（Rust 版，双轨发布）
+- 新增纯 Rust 可执行文件（`rust/xanalyzer`），不依赖 Python 与 libmagic
+- **注意**：文件类型描述文本改由 file(1) 规则库的 Rust 实现生成，措辞与 libmagic
+  不同（例如 `PE32+ executable for MS Windows 6.00 (console), x86-64, 7 sections`）。
+  扩展名、类型判定、工具推荐与分派逻辑不变；依赖描述文本的脚本需要调整
+- 证书验签改为摘要 + RSA 校验：原先一律报 `invalid` 的签名现在能正确判为 `valid`
+
 ### 1.2.1
 - 添加对损坏zip文件的异常处理，避免崩溃
 

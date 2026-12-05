@@ -38,9 +38,70 @@ fn stamp() -> String {
     Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
-fn log(level: &str, message: &str) {
-    eprintln!("{} {:<8}: {}", stamp(), level, message);
+struct SaveCtx {
+    analyze_path: PathBuf,
+    data_path: PathBuf,
 }
+
+static SAVE: std::sync::OnceLock<Option<SaveCtx>> = std::sync::OnceLock::new();
+static LOG_FILE: std::sync::OnceLock<std::sync::Mutex<Option<fs::File>>> =
+    std::sync::OnceLock::new();
+
+fn save_ctx() -> Option<&'static SaveCtx> {
+    SAVE.get().and_then(|ctx| ctx.as_ref())
+}
+
+fn log(level: &str, message: &str) {
+    let line = format!("{} {:<8}: {}", stamp(), level, message);
+    eprintln!("{line}");
+    if save_ctx().is_some()
+        && let Ok(mut guard) = LOG_FILE.get_or_init(Default::default).lock()
+        && let Some(file) = guard.as_mut()
+    {
+        use std::io::Write;
+        let _ = writeln!(file, "{line}");
+    }
+}
+
+fn save_strings(
+    path: &Path,
+    strs: &[Vec<u8>],
+    wide: &[Vec<u8>],
+    special: &[Vec<u8>],
+    special_wide: &[Vec<u8>],
+) {
+    let Some(ctx) = save_ctx() else {
+        return;
+    };
+    let base = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    let write = |suffix: &str, items: &[Vec<u8>], tail: &[u8], map: fn(&[u8]) -> Vec<u8>| {
+        if items.is_empty() {
+            return;
+        }
+        let name = format!("{base}_{suffix}");
+        let mut data = Vec::new();
+        for item in items {
+            data.extend_from_slice(&map(item));
+            data.extend_from_slice(tail);
+        }
+        if fs::write(ctx.data_path.join(&name), &data).is_ok() {
+            log("INFO", &format!("{} saved", name));
+        }
+    };
+
+    write("strings.txt", strs, b"\n", |s| s.to_vec());
+    write("wide_strings.txt", wide, b"\n\x00", |s| s.to_vec());
+    write("wide_to_normal_strings.txt", wide, b"\n", |s| {
+        s.iter().copied().filter(|b| *b != 0).collect()
+    });
+    write("special_strings.txt", special, b"\n", |s| s.to_vec());
+    write("special_wide_strings.txt", special_wide, b"\n\x00", |s| s.to_vec());
+}
+
 
 macro_rules! info {
     ($($arg:tt)*) => { log("INFO", &format!($($arg)*)) };
@@ -230,6 +291,7 @@ fn analyze_pe(
     content: &[u8],
     exts: &[String],
     file_size: usize,
+    path: &Path,
 ) -> (Vec<(String, String)>, Vec<String>, Vec<String>) {
     let info = match pe::pe_info(content.to_vec(), exts.to_vec()) {
         Ok(info) => info,
@@ -250,6 +312,22 @@ fn analyze_pe(
             pe_size,
             pe_size
         );
+        if pe_size < file_size
+            && let Some(ctx) = save_ctx()
+        {
+            let base = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let stripped = format!("{base}_stripped");
+            if fs::write(ctx.data_path.join(&stripped), &content[..pe_size]).is_ok() {
+                info!("{} saved", stripped);
+            }
+            let appended = format!("{base}_appended_data");
+            if fs::write(ctx.data_path.join(&appended), &content[pe_size..]).is_ok() {
+                info!("{} saved", appended);
+            }
+        }
     }
 
     if let Some(time) = info.get("compile_time").and_then(Value::as_str) {
@@ -474,10 +552,11 @@ fn analyze_file(path: &Path) {
     if !special_wide.is_empty() {
         info!("special wide str num: {}", special_wide.len());
     }
+    save_strings(path, &strs, &wide, &special, &special_wide);
 
     let (versioninfo, resource_exts, packers) =
         if file_type.starts_with("PE") || file_type.starts_with("MS-DOS executable") {
-            analyze_pe(&content, &exts, file_size)
+            analyze_pe(&content, &exts, file_size, path)
         } else if file_type.starts_with("ELF") {
             analyze_elf(&content, file_size);
             (Vec::new(), Vec::new(), Vec::new())
@@ -536,6 +615,7 @@ fn main() {
     let mut version = false;
     let mut deep = false;
     let mut minstrlen = 4;
+    let mut save = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -554,7 +634,7 @@ fn main() {
                 continue;
             }
             "--version" => version = true,
-            "-s" | "--save" => {}
+            "-s" | "--save" => save = true,
             "--deep" => deep = true,
             "--minstrlen" => {
                 minstrlen = args.get(i + 1).and_then(|v| v.parse().ok()).unwrap_or(4);
@@ -576,6 +656,24 @@ fn main() {
     }
     let _ = minstrlen;
 
+    if save {
+        let analyze_path = PathBuf::from(format!(
+            "xanalyzer_{}",
+            Local::now().format("%Y%m%d_%H%M%S")
+        ));
+        let data_path = analyze_path.join("data");
+        let _ = fs::create_dir_all(&data_path);
+        let _ = SAVE.set(Some(SaveCtx {
+            analyze_path: analyze_path.clone(),
+            data_path,
+        }));
+        if let Ok(file) = fs::File::create(analyze_path.join("xanalyzer.log")) {
+            if let Ok(mut slot) = LOG_FILE.get_or_init(Default::default).lock() {
+                *slot = Some(file);
+            }
+        }
+    }
+
     info!("{}", "=".repeat(80));
 
     if !files.is_empty() {
@@ -594,5 +692,12 @@ fn main() {
 
     if let Some(url) = url {
         analyze_url(&url, deep);
+    }
+
+    if let Some(ctx) = save_ctx() {
+        info!(
+            "the log and data are saved to {} folder",
+            ctx.analyze_path.display()
+        );
     }
 }

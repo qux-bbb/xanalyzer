@@ -125,6 +125,28 @@ python -m twine upload --repository pypi dist/*
 # password: "pypi-"开头的token字符串
 ```
 
+## Rust 版本（实验，双轨发布）
+
+`rust/xanalyzer` 是同一工具的纯 Rust 实现，构建后是单个可执行文件，不需要 Python，
+也不需要安装 libmagic：
+
+```r
+cd rust/xanalyzer
+cargo build --release
+./target/release/xanalyzer -f hello.exe
+```
+
+与原版的两处已知差异：
+
+- **文件类型描述文本**由内置的 file(1) 规则库（Rust 实现）生成，措辞与 libmagic
+  不同，例如 `PE32+ executable for MS Windows 6.00 (console), x86-64, 7 sections`。
+  扩展名、判定、工具推荐与分派逻辑保持一致。
+- **证书验签**改为摘要 + RSA 校验，原先被 signify 误判为 `invalid` 的签名现在为
+  `valid`。
+
+尚未实现：URL 模式的逐条请求日志与 `-s` 下的 robots.txt/链接落盘、终端颜色、
+PE32 文件的资源类型扫描。
+
 ## 其它
 这个项目的有些功能可能会用到:  
 https://github.com/mitre/multiscanner  
