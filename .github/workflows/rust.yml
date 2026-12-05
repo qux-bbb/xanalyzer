@@ -2,6 +2,8 @@ name: rust
 
 on:
   push:
+    branches: [master]
+    tags: ["v*"]
     paths:
       - "rust/**"
       - "xanalyzer/**"
@@ -15,6 +17,7 @@ on:
       - "tools/**"
       - "tests/**"
       - ".github/workflows/rust.yml"
+  workflow_dispatch:
 
 jobs:
   build:
@@ -57,3 +60,68 @@ jobs:
         run: python -m pytest -q
       - name: full-corpus comparison
         run: python tools/cli_compare.py --all
+
+  release:
+    name: release (${{ matrix.os }})
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: xanalyzer-windows-x86_64.zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: xanalyzer-linux-x86_64.tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: xanalyzer-macos-arm64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: build
+        run: cargo build --release --manifest-path rust/xanalyzer/Cargo.toml --target ${{ matrix.target }}
+      - name: package
+        shell: python
+        env:
+          ASSET: ${{ matrix.asset }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          import os, pathlib, tarfile, zipfile
+          exe = "xanalyzer.exe" if os.name == "nt" else "xanalyzer"
+          src = pathlib.Path("rust/xanalyzer/target") / os.environ["TARGET"] / "release" / exe
+          out = pathlib.Path("dist") / os.environ["ASSET"]
+          out.parent.mkdir(parents=True, exist_ok=True)
+          if out.suffix == ".zip":
+              with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+                  archive.write(src, exe)
+          else:
+              with tarfile.open(out, "w:gz") as archive:
+                  archive.add(src, exe)
+          print(out, out.stat().st_size)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  publish:
+    name: publish
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*
+          generate_release_notes: true
