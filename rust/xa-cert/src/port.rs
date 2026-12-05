@@ -129,17 +129,14 @@ pub fn verify_results(content: &[u8]) -> Result<Vec<String>, String> {
                 continue;
             };
             let oid = signature.digest_algorithm().oid.to_string();
-            let mut computed = Vec::new();
-            let ok = if oid == OID_SHA1 {
+            let (ok, computed) = if oid == OID_SHA1 {
                 let mut hasher = Sha1::new();
                 let result = authenticode_digest(pe, &mut hasher);
-                computed = hasher.finalize().to_vec();
-                result.is_ok()
+                (result.is_ok(), hasher.finalize().to_vec())
             } else {
                 let mut hasher = Sha256::new();
                 let result = authenticode_digest(pe, &mut hasher);
-                computed = hasher.finalize().to_vec();
-                result.is_ok()
+                (result.is_ok(), hasher.finalize().to_vec())
             };
             if !ok || computed != signature.digest() {
                 out.push("invalid: digest mismatch".to_string());

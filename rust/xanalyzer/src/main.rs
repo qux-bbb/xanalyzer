@@ -23,6 +23,7 @@ mod packer;
 #[path = "../../xa-pe/src/port.rs"]
 mod pe;
 #[path = "../../xa-strs/src/pynum.rs"]
+#[allow(dead_code)]
 mod pynum;
 #[path = "../../xa-strs/src/port.rs"]
 mod strs;
@@ -386,32 +387,32 @@ fn analyze_pe(
         }
     }
 
-    if let Ok(results) = cert::verify_results(content) {
-        if let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec()) {
-            if !certs.is_empty() {
-                info!("contains certificates:");
+    if let Ok(results) = cert::verify_results(content)
+        && let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec())
+    {
+        if !certs.is_empty() {
+            info!("contains certificates:");
+        }
+        for (index, cert) in certs.iter().enumerate() {
+            let field = |key: &str| {
+                cert.get(key)
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            };
+            info!("    Subject: {}", field("subject"));
+            info!("    Issuer: {}", field("issuer"));
+            info!("    Serial number: {}", field("serial_number"));
+            if cert.get("signing_time").map(Value::is_null).unwrap_or(true) {
+                warning!("    Can not get signing time, please view it manually");
             }
-            for (index, cert) in certs.iter().enumerate() {
-                let field = |key: &str| {
-                    cert.get(key)
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string()
-                };
-                info!("    Subject: {}", field("subject"));
-                info!("    Issuer: {}", field("issuer"));
-                info!("    Serial number: {}", field("serial_number"));
-                if cert.get("signing_time").map(Value::is_null).unwrap_or(true) {
-                    warning!("    Can not get signing time, please view it manually");
-                }
-                info!("    Valid from: {}", field("valid_from"));
-                info!("    Valid to: {}", field("valid_to"));
-                let result = results.get(index).map(String::as_str).unwrap_or("unknown");
-                if result == "valid" {
-                    info!("    Verify result: {}", result);
-                } else {
-                    warning!("    Verify result: {}", result);
-                }
+            info!("    Valid from: {}", field("valid_from"));
+            info!("    Valid to: {}", field("valid_to"));
+            let result = results.get(index).map(String::as_str).unwrap_or("unknown");
+            if result == "valid" {
+                info!("    Verify result: {}", result);
+            } else {
+                warning!("    Verify result: {}", result);
             }
         }
     }
@@ -420,10 +421,10 @@ fn analyze_pe(
         let names: Vec<Vec<u8>> = sections.iter().map(bytes_of).collect();
         info!("section names: {}", py_repr_list_bytes(&names));
     }
-    if let Some(dll) = info.get("dll_name") {
-        if !dll.is_null() {
-            info!("dll name: {}", py_repr_bytes(&bytes_of(dll)));
-        }
+    if let Some(dll) = info.get("dll_name")
+        && !dll.is_null()
+    {
+        info!("dll name: {}", py_repr_bytes(&bytes_of(dll)));
     }
 
     let mut packers: Vec<String> = Vec::new();
@@ -448,17 +449,15 @@ fn analyze_pe(
                     warning!("the exe only has 1 import api: {}", imports[0]);
                 }
             }
-            2 => {
-                if imports.iter().any(|i| i == "kernel32.getprocaddress")
-                    && imports.iter().any(|i| {
-                        i != "kernel32.getprocaddress" && i.starts_with("kernel32.loadlibrary")
-                    })
-                {
-                    warning!(
-                        "the exe only has 2 import api: {}",
-                        py_repr_list_str(&imports)
-                    );
-                }
+            2 if imports.iter().any(|i| i == "kernel32.getprocaddress")
+                && imports.iter().any(|i| {
+                    i != "kernel32.getprocaddress" && i.starts_with("kernel32.loadlibrary")
+                }) =>
+            {
+                warning!(
+                    "the exe only has 2 import api: {}",
+                    py_repr_list_str(&imports)
+                );
             }
             _ => {}
         }
@@ -852,10 +851,10 @@ fn main() {
             analyze_path: analyze_path.clone(),
             data_path,
         }));
-        if let Ok(file) = fs::File::create(analyze_path.join("xanalyzer.log")) {
-            if let Ok(mut slot) = LOG_FILE.get_or_init(Default::default).lock() {
-                *slot = Some(file);
-            }
+        if let Ok(file) = fs::File::create(analyze_path.join("xanalyzer.log"))
+            && let Ok(mut slot) = LOG_FILE.get_or_init(Default::default).lock()
+        {
+            *slot = Some(file);
         }
     }
 
