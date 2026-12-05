@@ -547,7 +547,7 @@ fn analyze_jpg(content: &[u8]) {
 const PEID_DB: &str = include_str!("../../../xanalyzer/data/UserDB.TXT");
 const YARA_SOURCE: &str = include_str!("../../../xanalyzer/data/yara_rules/packers/UPX_PE.yar");
 
-fn analyze_file(path: &Path) {
+fn analyze_file(path: &Path, minstrlen: i64) {
     info!("processing {}", path.display());
     let content = match fs::read(path) {
         Ok(content) => content,
@@ -573,11 +573,11 @@ fn analyze_file(path: &Path) {
         .unwrap_or_else(|_| String::new());
     info!("windows style file size: {}", size_text);
 
-    let strs = strs::find_strs(content.clone(), 4).unwrap_or_default();
+    let strs = strs::find_strs(content.clone(), minstrlen).unwrap_or_default();
     if !strs.is_empty() {
         info!("str num: {}", strs.len());
     }
-    let wide = strs::find_wide_strs(content.clone(), 4).unwrap_or_default();
+    let wide = strs::find_wide_strs(content.clone(), minstrlen).unwrap_or_default();
     if !wide.is_empty() {
         info!("wide str num: {}", wide.len());
     }
@@ -692,28 +692,62 @@ fn analyze_url(url: &str, deep: bool) {
     }
     info!("{}", "-".repeat(80));
 }
+const USAGE: &str = "usage: xanalyzer [-h] (-f FILE [FILE ...] | -u URL | --version) [-s] [--deep] [--minstrlen MINSTRLEN]";
+
+fn fail(message: &str) -> ! {
+    eprintln!("{USAGE}");
+    eprintln!("xanalyzer: error: {message}");
+    std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    println!();
+    println!("Process some files and urls. 'xa' can be used instead of 'xanalyzer'");
+    println!();
+    println!("options:");
+    println!("  -h, --help            show this help message and exit");
+    println!("  -f FILE [FILE ...], --file FILE [FILE ...]");
+    println!("                        analyze one or more files, can be a folder path");
+    println!("  -u URL, --url URL     analyze the url");
+    println!("  --version             print version info");
+    println!("  -s, --save            save log and data");
+    println!("  --deep                analyze deeply");
+    println!("  --minstrlen MINSTRLEN");
+    println!("                        minimum length of the string to be extracted, default 4, not less than 2");
+    std::process::exit(0);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut files: Vec<String> = Vec::new();
     let mut url: Option<String> = None;
     let mut version = false;
-    let mut deep = false;
-    let mut minstrlen = 4;
     let mut save = false;
+    let mut deep = false;
+    let mut minstrlen: i64 = 4;
 
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "-h" | "--help" => help(),
             "-f" | "--file" => {
+                let before = files.len();
                 i += 1;
                 while i < args.len() && !args[i].starts_with('-') {
                     files.push(args[i].clone());
                     i += 1;
                 }
+                if files.len() == before {
+                    fail("argument -f/--file: expected at least one argument");
+                }
                 continue;
             }
             "-u" | "--url" => {
-                url = args.get(i + 1).cloned();
+                match args.get(i + 1) {
+                    Some(value) if !value.starts_with('-') => url = Some(value.clone()),
+                    _ => fail("argument -u/--url: expected one argument"),
+                }
                 i += 2;
                 continue;
             }
@@ -721,13 +755,33 @@ fn main() {
             "-s" | "--save" => save = true,
             "--deep" => deep = true,
             "--minstrlen" => {
-                minstrlen = args.get(i + 1).and_then(|v| v.parse().ok()).unwrap_or(4);
+                let value = match args.get(i + 1) {
+                    Some(value) => value,
+                    None => fail("argument --minstrlen: expected one argument"),
+                };
+                minstrlen = match value.parse() {
+                    Ok(value) => value,
+                    Err(_) => fail(&format!("argument --minstrlen: invalid int value: '{value}'")),
+                };
                 i += 2;
                 continue;
+            }
+            other if other.starts_with('-') => {
+                fail(&format!("unrecognized arguments: {other}"));
             }
             _ => {}
         }
         i += 1;
+    }
+
+    let chosen = usize::from(!files.is_empty())
+        + usize::from(url.is_some())
+        + usize::from(version);
+    if chosen == 0 {
+        fail("one of the arguments -f/--file -u/--url --version is required");
+    }
+    if chosen > 1 {
+        fail("argument --version/-u/--url: not allowed with argument -f/--file");
     }
 
     if version {
@@ -738,7 +792,6 @@ fn main() {
         println!("minstrlen must >= 2");
         return;
     }
-    let _ = minstrlen;
 
     if save {
         let analyze_path = PathBuf::from(format!(
@@ -770,7 +823,7 @@ fn main() {
             walk(Path::new(file), &mut paths);
         }
         for path in paths {
-            analyze_file(&path);
+            analyze_file(&path, minstrlen);
         }
     }
 

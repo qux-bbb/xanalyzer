@@ -96,12 +96,15 @@ jobs:
           src = pathlib.Path("rust/xanalyzer/target") / os.environ["TARGET"] / "release" / exe
           out = pathlib.Path("dist") / os.environ["ASSET"]
           out.parent.mkdir(parents=True, exist_ok=True)
+          alias = "xa.exe" if os.name == "nt" else "xa"
           if out.suffix == ".zip":
               with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
                   archive.write(src, exe)
+                  archive.write(src, alias)
           else:
               with tarfile.open(out, "w:gz") as archive:
                   archive.add(src, exe)
+                  archive.add(src, alias)
           print(out, out.stat().st_size)
       - uses: actions/upload-artifact@v4
         with:
