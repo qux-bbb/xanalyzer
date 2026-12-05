@@ -245,15 +245,22 @@ fn recommendations(file_type: &str, versioninfo: &[(String, String)], resource_e
         names.push("JADX");
     } else if file_type.contains("Name of Creating Application: WPS") {
         names.push("WPS Office");
-    } else if file_type == "Microsoft Word 2007+" || file_type.contains("Microsoft Word 97-2003") {
+    } else if file_type == "Microsoft Word 2007+"
+        || file_type.contains("Name of Creating Application: Microsoft Office Word")
+    {
         names.push("Microsoft Office Word");
-    } else if file_type == "Microsoft Excel 2007+" || file_type.contains("Microsoft Excel 97-2003") {
+    } else if file_type == "Microsoft Excel 2007+"
+        || file_type.contains("Name of Creating Application: Microsoft Office Excel")
+    {
         names.push("Microsoft Office Excel");
     } else if file_type == "Microsoft PowerPoint 2007+"
-        || file_type.contains("Microsoft PowerPoint 97-2003")
+        || file_type.contains("Name of Creating Application: Microsoft Office PowerPoint")
     {
         names.push("Microsoft Office PowerPoint");
-    } else if file_type.starts_with("pcap capture file") || file_type.starts_with("tcpdump capture file") {
+    } else if file_type.starts_with("pcap capture file")
+        || file_type.starts_with("pcapng capture file")
+        || file_type.starts_with("tcpdump capture file")
+    {
         names.push("Wireshark");
         names.push("BruteShark");
     }
@@ -283,8 +290,8 @@ fn recommendations(file_type: &str, versioninfo: &[(String, String)], resource_e
 
 fn describe(content: &[u8]) -> Result<String, String> {
     let mut text = filetype::magic_message(content)?;
-    if filetype::written_by_wps(content) {
-        text.push_str(", Name of Creating Application: WPS");
+    if let Some(name) = filetype::app_name(content) {
+        text.push_str(&format!(", Name of Creating Application: {name}"));
     }
     Ok(text)
 }
@@ -432,50 +439,75 @@ fn analyze_pe(
     }
 
     let resource_exts = resource_exts_for(content).unwrap_or_default();
+    let mut weird: Vec<String> = Vec::new();
+    for ext in &resource_exts {
+        if matches!(ext.as_str(), ".exe" | ".dll" | ".sys") && !weird.contains(ext) {
+            weird.push(ext.clone());
+        }
+    }
+    if !weird.is_empty() {
+        warning!("pe weird resource type: {}", py_repr_list_str(&weird));
+    }
     (versioninfo, resource_exts, packers)
 }
 
-fn resource_exts_for(content: &[u8]) -> Option<Vec<String>> {
-    use pelite::pe64::{Pe as _, PeFile as Pe64};
-    use pelite::resources::{Directory, Entry, Name};
+fn walk_resources(
+    dir: pelite::resources::Directory<'_>,
+    type_id: Option<u32>,
+    out: &mut Vec<String>,
+) {
+    use pelite::resources::{Entry, Name};
 
-    fn walk(dir: Directory<'_>, type_id: Option<u32>, out: &mut Vec<String>) {
-        for entry in dir.entries() {
-            let id = match entry.name() {
-                Ok(Name::Id(id)) => Some(id),
-                _ => None,
-            };
-            match entry.entry() {
-                Ok(Entry::Directory(child)) => walk(child, type_id.or(id), out),
-                Ok(Entry::DataEntry(data)) => {
-                    let mut exts: Vec<String> = Vec::new();
-                    if let Ok(bytes) = data.bytes()
-                        && let Ok(value) = filetype::guess_ext(bytes.to_vec())
-                    {
-                        exts = exts_of(&value);
-                    }
-                    // RT_ICON / RT_GROUP_ICON: raw icon data carries no signature.
-                    if exts.is_empty() && matches!(type_id, Some(3) | Some(14)) {
-                        exts.push(".ico".to_string());
-                    }
-                    out.extend(exts);
+    for entry in dir.entries() {
+        let id = match entry.name() {
+            Ok(Name::Id(id)) => Some(id),
+            _ => None,
+        };
+        match entry.entry() {
+            Ok(Entry::Directory(child)) => walk_resources(child, type_id.or(id), out),
+            Ok(Entry::DataEntry(data)) => {
+                let mut exts: Vec<String> = Vec::new();
+                if let Ok(bytes) = data.bytes()
+                    && let Ok(value) = filetype::guess_ext(bytes.to_vec())
+                {
+                    exts = exts_of(&value);
                 }
-                Err(_) => {}
+                // RT_ICON / RT_GROUP_ICON：原始图标数据没有文件头
+                if exts.is_empty() && matches!(type_id, Some(3) | Some(14)) {
+                    exts.push(".ico".to_string());
+                }
+                out.extend(exts);
             }
+            Err(_) => {}
         }
     }
-
-    let file = Pe64::from_bytes(content).ok()?;
-    let resources = file.resources().ok()?;
-    let root = resources.root().ok()?;
-    let mut out = Vec::new();
-    walk(root, None, &mut out);
-    Some(out)
 }
 
-fn analyze_elf(content: &[u8], file_size: usize) {
+fn resource_exts_for(content: &[u8]) -> Option<Vec<String>> {
+    use pelite::pe32::{Pe as _, PeFile as Pe32};
+    use pelite::pe64::{Pe as _, PeFile as Pe64};
+
+    let mut out = Vec::new();
+    if let Ok(file) = Pe64::from_bytes(content)
+        && let Ok(resources) = file.resources()
+        && let Ok(root) = resources.root()
+    {
+        walk_resources(root, None, &mut out);
+        return Some(out);
+    }
+    if let Ok(file) = Pe32::from_bytes(content)
+        && let Ok(resources) = file.resources()
+        && let Ok(root) = resources.root()
+    {
+        walk_resources(root, None, &mut out);
+        return Some(out);
+    }
+    None
+}
+fn analyze_elf(content: &[u8], file_size: usize) -> Vec<String> {
     if let Ok(elf_size) = elf::elf_size(content.to_vec()) {
-        if elf_size as usize != file_size {
+        // 原实现是 `if elf_size and ...`：为 0 时直接跳过
+        if elf_size != 0 && elf_size as usize != file_size {
             warning!(
                 "elf weird size: file_size {}(0x{:x}), elf_size {}(0x{:x})",
                 file_size,
@@ -485,11 +517,14 @@ fn analyze_elf(content: &[u8], file_size: usize) {
             );
         }
     }
-    if let Ok(Some(packers)) = elf::elf_packer(content.to_vec()) {
-        info!("packer: {}", py_repr_list_str(&packers));
+    match elf::elf_packer(content.to_vec()) {
+        Ok(Some(packers)) => {
+            info!("packer: {}", py_repr_list_str(&packers));
+            packers
+        }
+        _ => Vec::new(),
     }
 }
-
 fn analyze_jpg(content: &[u8]) {
     let Ok(info) = jpg::jpg_tail_info(content.to_vec()) else {
         return;
@@ -560,8 +595,7 @@ fn analyze_file(path: &Path) {
         if file_type.starts_with("PE") || file_type.starts_with("MS-DOS executable") {
             analyze_pe(&content, &exts, file_size, path)
         } else if file_type.starts_with("ELF") {
-            analyze_elf(&content, file_size);
-            (Vec::new(), Vec::new(), Vec::new())
+            (Vec::new(), Vec::new(), analyze_elf(&content, file_size))
         } else if file_type.starts_with("JPEG image data") {
             analyze_jpg(&content);
             (Vec::new(), Vec::new(), Vec::new())

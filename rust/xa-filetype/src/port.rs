@@ -29,53 +29,50 @@ fn utf16le(text: &str) -> Vec<u8> {
     text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect()
 }
 
-/// The SummaryInformation `Creating Application` property names WPS when a WPS office
-/// suite wrote the file; that is what libmagic prints and what the source looks for.
-pub(crate) fn written_by_wps(content: &[u8]) -> bool {
-    let mut compound = match cfb::CompoundFile::open(Cursor::new(content)) {
-        Ok(file) => file,
-        Err(_) => return false,
-    };
-    let mut stream = match compound.open_stream("/\u{5}SummaryInformation") {
-        Ok(stream) => stream,
-        Err(_) => return false,
-    };
+/// The SummaryInformation `Creating Application` value (PID 18).
+pub(crate) fn app_name(content: &[u8]) -> Option<String> {
+    let mut compound = cfb::CompoundFile::open(Cursor::new(content)).ok()?;
+    let mut stream = compound.open_stream("/\u{5}SummaryInformation").ok()?;
     let mut data = Vec::new();
-    if stream.read_to_end(&mut data).is_err() {
-        return false;
-    }
+    stream.read_to_end(&mut data).ok()?;
 
     let word = |offset: usize| -> Option<u32> {
         data.get(offset..offset + 4)
             .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     };
-    let order = data.get(0..2).map(|b| u16::from_le_bytes([b[0], b[1]]));
-    if order != Some(0xFFFE) {
-        return false;
+    if data.get(0..2).map(|b| u16::from_le_bytes([b[0], b[1]])) != Some(0xFFFE) {
+        return None;
     }
-    let Some(section_offset) = word(28 + 16).map(|v| v as usize) else {
-        return false;
-    };
-    let Some(count) = word(section_offset + 4).map(|v| v as usize) else {
-        return false;
-    };
+    let section_offset = word(28 + 16)? as usize;
+    let count = word(section_offset + 4)? as usize;
     for i in 0..count {
         let entry = section_offset + 8 + i * 8;
         if word(entry) != Some(18) {
             continue; // PID 18 = Creating Application
         }
-        let Some(value_offset) = word(entry + 4).map(|v| v as usize) else {
-            return false;
+        let value_offset = word(entry + 4)? as usize;
+        let value = section_offset + value_offset;
+        let length = word(value + 4)? as usize;
+        let raw = data.get(value + 8..value + 8 + length)?;
+        let utf16 = raw.len() >= 2 && raw.chunks(2).all(|pair| pair.len() < 2 || pair[1] == 0);
+        let text = if utf16 {
+            let units: Vec<u16> = raw
+                .chunks(2)
+                .map(|pair| u16::from_le_bytes([pair[0], *pair.get(1).unwrap_or(&0)]))
+                .take_while(|unit| *unit != 0)
+                .collect();
+            String::from_utf16_lossy(&units)
+        } else {
+            String::from_utf8_lossy(raw.split(|b| *b == 0).next().unwrap_or(&[])).to_string()
         };
-        let start = section_offset + value_offset + 8; // type + length, then the bytes
-        let Some(raw) = data.get(start..) else {
-            return false;
-        };
-        return contains(raw, b"WPS") || contains(raw, &utf16le("WPS"));
+        return Some(text);
     }
-    false
+    None
 }
 
+pub(crate) fn written_by_wps(content: &[u8]) -> bool {
+    app_name(content).is_some_and(|name| name.contains("WPS"))
+}
 fn zip_extension(content: &[u8]) -> Option<&'static str> {
     let mut archive = zip::ZipArchive::new(Cursor::new(content)).ok()?;
     let mut names = Vec::new();
