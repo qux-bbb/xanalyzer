@@ -109,7 +109,7 @@ pub fn cert_fields(content: Vec<u8>) -> Result<serde_json::Value, String> {
 /// for every sample because it mixes chain trust into the check, so this is a deliberate
 /// behaviour fix: digest + RSA signature only.
 pub fn verify_results(content: &[u8]) -> Result<Vec<String>, String> {
-    use authenticode::{authenticode_digest, AttributeCertificateIterator, PeTrait};
+    use authenticode::{AttributeCertificateIterator, PeTrait, authenticode_digest};
     use der::Encode;
     use rsa::pkcs1v15::{Signature, VerifyingKey};
     use rsa::pkcs8::DecodePublicKey;

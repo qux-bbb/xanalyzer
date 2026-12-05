@@ -10,22 +10,22 @@ use std::path::{Path, PathBuf};
 use chrono::Local;
 use serde_json::Value;
 
+#[path = "../../xa-cert/src/port.rs"]
+mod cert;
+#[path = "../../xa-elf/src/port.rs"]
+mod elf;
+#[path = "../../xa-filetype/src/port.rs"]
+mod filetype;
+#[path = "../../xa-jpg/src/port.rs"]
+mod jpg;
+#[path = "../../xa-packer/src/port.rs"]
+mod packer;
+#[path = "../../xa-pe/src/port.rs"]
+mod pe;
 #[path = "../../xa-strs/src/pynum.rs"]
 mod pynum;
 #[path = "../../xa-strs/src/port.rs"]
 mod strs;
-#[path = "../../xa-pe/src/port.rs"]
-mod pe;
-#[path = "../../xa-packer/src/port.rs"]
-mod packer;
-#[path = "../../xa-elf/src/port.rs"]
-mod elf;
-#[path = "../../xa-jpg/src/port.rs"]
-mod jpg;
-#[path = "../../xa-cert/src/port.rs"]
-mod cert;
-#[path = "../../xa-filetype/src/port.rs"]
-mod filetype;
 #[path = "../../xa-url/src/port.rs"]
 mod urlscan;
 
@@ -101,9 +101,10 @@ fn save_strings(
         s.iter().copied().filter(|b| *b != 0).collect()
     });
     write("special_strings.txt", special, b"\n", |s| s.to_vec());
-    write("special_wide_strings.txt", special_wide, b"\n\x00", |s| s.to_vec());
+    write("special_wide_strings.txt", special_wide, b"\n\x00", |s| {
+        s.to_vec()
+    });
 }
-
 
 macro_rules! info {
     ($($arg:tt)*) => { log("INFO", &format!($($arg)*)) };
@@ -166,7 +167,13 @@ fn bytes_of(value: &Value) -> Vec<u8> {
     value
         .get("$bytes")
         .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(Value::as_u64).map(|b| b as u8).collect())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_u64)
+                .map(|b| b as u8)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -217,7 +224,13 @@ fn tool_description(name: &str) -> Option<String> {
     info.get(name).and_then(Value::as_str).map(str::to_string)
 }
 
-fn recommendations(file_type: &str, versioninfo: &[(String, String)], resource_exts: &[String], packers: &[String], exts: &[String]) -> Vec<String> {
+fn recommendations(
+    file_type: &str,
+    versioninfo: &[(String, String)],
+    resource_exts: &[String],
+    packers: &[String],
+    exts: &[String],
+) -> Vec<String> {
     let mut names: Vec<&str> = Vec::new();
     if file_type.starts_with("PE") || file_type.starts_with("MS-DOS executable") {
         names.push("XPEViewer");
@@ -233,9 +246,11 @@ fn recommendations(file_type: &str, versioninfo: &[(String, String)], resource_e
         if file_type.contains("Nullsoft Installer") {
             names.push("7z-build-nsis");
         }
-        let resource_has = [".ico", ".png", ".jpg", ".bmp", ".gif", ".exe", ".dll", ".sys"]
-            .iter()
-            .any(|ext| resource_exts.iter().any(|e| e == ext));
+        let resource_has = [
+            ".ico", ".png", ".jpg", ".bmp", ".gif", ".exe", ".dll", ".sys",
+        ]
+        .iter()
+        .any(|ext| resource_exts.iter().any(|e| e == ext));
         if resource_has {
             names.push("Resource Hacker");
         }
@@ -310,7 +325,10 @@ fn analyze_pe(
         }
     };
 
-    let pe_size = info.get("pe_size").and_then(Value::as_u64).map(|v| v as usize);
+    let pe_size = info
+        .get("pe_size")
+        .and_then(Value::as_u64)
+        .map(|v| v as usize);
     if let Some(pe_size) = pe_size
         && pe_size != file_size
     {
@@ -374,7 +392,12 @@ fn analyze_pe(
                 info!("contains certificates:");
             }
             for (index, cert) in certs.iter().enumerate() {
-                let field = |key: &str| cert.get(key).and_then(Value::as_str).unwrap_or("").to_string();
+                let field = |key: &str| {
+                    cert.get(key)
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                };
                 info!("    Subject: {}", field("subject"));
                 info!("    Issuer: {}", field("issuer"));
                 info!("    Serial number: {}", field("serial_number"));
@@ -427,11 +450,14 @@ fn analyze_pe(
             }
             2 => {
                 if imports.iter().any(|i| i == "kernel32.getprocaddress")
-                    && imports
-                        .iter()
-                        .any(|i| i != "kernel32.getprocaddress" && i.starts_with("kernel32.loadlibrary"))
+                    && imports.iter().any(|i| {
+                        i != "kernel32.getprocaddress" && i.starts_with("kernel32.loadlibrary")
+                    })
                 {
-                    warning!("the exe only has 2 import api: {}", py_repr_list_str(&imports));
+                    warning!(
+                        "the exe only has 2 import api: {}",
+                        py_repr_list_str(&imports)
+                    );
                 }
             }
             _ => {}
@@ -529,18 +555,33 @@ fn analyze_jpg(content: &[u8]) {
     let Ok(info) = jpg::jpg_tail_info(content.to_vec()) else {
         return;
     };
-    if !info.get("is_weird").and_then(Value::as_bool).unwrap_or(false) {
+    if !info
+        .get("is_weird")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
         return;
     }
-    if !info.get("has_ffd9").and_then(Value::as_bool).unwrap_or(true) {
+    if !info
+        .get("has_ffd9")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
+    {
         warning!("jpg weird tail not endswith FFD9 and not contain FFD9");
         return;
     }
     warning!(
         "jpg weird tail not endswith FFD9, possible_jpg_size={}, possible_extra_size={}, extra={}",
-        info.get("possible_jpg_size").and_then(Value::as_u64).unwrap_or(0),
-        info.get("possible_extra_size").and_then(Value::as_u64).unwrap_or(0),
-        info.get("extra").map(bytes_of).map(|b| py_repr_bytes(&b)).unwrap_or_default()
+        info.get("possible_jpg_size")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        info.get("possible_extra_size")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        info.get("extra")
+            .map(bytes_of)
+            .map(|b| py_repr_bytes(&b))
+            .unwrap_or_default()
     );
 }
 
@@ -569,8 +610,8 @@ fn analyze_file(path: &Path, minstrlen: i64) {
     info!("file type: {}", file_type);
     info!("possible extension names: {}", py_repr_list_str(&exts));
     info!("file size: {}(0x{:x})", file_size, file_size);
-    let size_text = strs::windows_style_file_size(Num::Int(file_size as i64))
-        .unwrap_or_else(|_| String::new());
+    let size_text =
+        strs::windows_style_file_size(Num::Int(file_size as i64)).unwrap_or_else(|_| String::new());
     info!("windows style file size: {}", size_text);
 
     let strs = strs::find_strs(content.clone(), minstrlen).unwrap_or_default();
@@ -630,7 +671,10 @@ fn analyze_url(url: &str, deep: bool) {
                 }
             }
 
-            let status = result.get("status_code").and_then(Value::as_u64).unwrap_or(0);
+            let status = result
+                .get("status_code")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
             if status != 0 {
                 info!("url status code: {}", status);
                 if let Some(robots) = result.get("robots_info")
@@ -660,7 +704,9 @@ fn analyze_url(url: &str, deep: bool) {
                 }
                 if let Some(events) = result.get("events").and_then(Value::as_array) {
                     for event in events {
-                        let Some(pair) = event.as_array() else { continue };
+                        let Some(pair) = event.as_array() else {
+                            continue;
+                        };
                         let name = pair.first().and_then(Value::as_str).unwrap_or("");
                         let text = pair.get(1).and_then(Value::as_str).unwrap_or("");
                         if name == "request" {
@@ -714,7 +760,9 @@ fn help() -> ! {
     println!("  -s, --save            save log and data");
     println!("  --deep                analyze deeply");
     println!("  --minstrlen MINSTRLEN");
-    println!("                        minimum length of the string to be extracted, default 4, not less than 2");
+    println!(
+        "                        minimum length of the string to be extracted, default 4, not less than 2"
+    );
     std::process::exit(0);
 }
 
@@ -761,7 +809,9 @@ fn main() {
                 };
                 minstrlen = match value.parse() {
                     Ok(value) => value,
-                    Err(_) => fail(&format!("argument --minstrlen: invalid int value: '{value}'")),
+                    Err(_) => fail(&format!(
+                        "argument --minstrlen: invalid int value: '{value}'"
+                    )),
                 };
                 i += 2;
                 continue;
@@ -774,9 +824,7 @@ fn main() {
         i += 1;
     }
 
-    let chosen = usize::from(!files.is_empty())
-        + usize::from(url.is_some())
-        + usize::from(version);
+    let chosen = usize::from(!files.is_empty()) + usize::from(url.is_some()) + usize::from(version);
     if chosen == 0 {
         fail("one of the arguments -f/--file -u/--url --version is required");
     }

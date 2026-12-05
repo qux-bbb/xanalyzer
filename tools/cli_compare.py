@@ -8,10 +8,15 @@ Timestamps and ANSI colours are stripped. Two kinds of difference are expected:
 Anything else is a real regression.
 """
 import difflib
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "test_data"
@@ -26,7 +31,8 @@ def normalize(text):
 
 
 def run(cmd):
-    result = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env)
     return normalize((result.stdout + result.stderr).decode("utf-8", "replace"))
 
 
