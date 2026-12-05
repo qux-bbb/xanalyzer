@@ -105,16 +105,18 @@ fn crawl(
     hostname: &str,
     kind: &str,
     basic_domain: Option<&str>,
-) -> (Vec<String>, Vec<String>) {
+) -> (Vec<String>, Vec<String>, Vec<(String, String)>) {
     let limit = path_limit(path);
     let mut links = vec![main_url.to_string()];
     let mut subdomains: Vec<String> = Vec::new();
+    let mut events: Vec<(String, String)> = Vec::new();
     let mut to_request = vec![main_url.to_string()];
 
     let mut index = 0;
     while index < to_request.len() {
         let link = to_request[index].clone();
         index += 1;
+        events.push(("request".to_string(), link.clone()));
         let response = match client
             .get(&link)
             .header(
@@ -125,7 +127,10 @@ fn crawl(
             .send()
         {
             Ok(response) => response,
-            Err(_) => continue,
+            Err(e) => {
+                events.push(("error".to_string(), format!("{e}")));
+                continue;
+            }
         };
         let content_type = response
             .headers()
@@ -139,7 +144,10 @@ fn crawl(
         let final_url = response.url().clone();
         let body = match response.bytes() {
             Ok(body) => body,
-            Err(_) => continue,
+            Err(e) => {
+                events.push(("error".to_string(), format!("{e}")));
+                continue;
+            }
         };
 
         if kind == "domain" {
@@ -176,7 +184,7 @@ fn crawl(
             }
         }
     }
-    (links, subdomains)
+    (links, subdomains, events)
 }
 
 pub fn url_scan(url: String, deep: bool) -> Result<serde_json::Value, String> {
@@ -217,8 +225,9 @@ pub fn url_scan(url: String, deep: bool) -> Result<serde_json::Value, String> {
 
     let mut links: Vec<String> = Vec::new();
     let mut subdomains: Vec<String> = Vec::new();
+    let mut events: Vec<(String, String)> = Vec::new();
     if deep {
-        (links, subdomains) = crawl(
+        (links, subdomains, events) = crawl(
             client,
             &main_url,
             parsed.path(),
@@ -235,5 +244,6 @@ pub fn url_scan(url: String, deep: bool) -> Result<serde_json::Value, String> {
         "robots_info": robots.map(|b| json!({ "$bytes": b })).unwrap_or(Value::Null),
         "links": links,
         "subdomain_list": subdomains,
+        "events": events,
     }))
 }

@@ -80,15 +80,18 @@ def _crawl(main_url, parsed, hostname, hostname_type, basic_domain):
 
     links = [main_url]
     subdomains = []
+    events = []
     links_to_req = [main_url]
 
     index = 0
     while index < len(links_to_req):
         link = links_to_req[index]
         index += 1
+        events.append(["request", link])
         try:
             res = requests.get(link, headers=_HEADERS)
-        except Exception:
+        except Exception as e:
+            events.append(["error", f"{e.__class__.__name__} {link}"])
             continue
 
         # 只处理文本形式的响应
@@ -118,7 +121,7 @@ def _crawl(main_url, parsed, hostname, hostname_type, basic_domain):
             ):
                 links_to_req.append(joined_link_rstrip)
 
-    return links, subdomains
+    return links, subdomains, events
 
 
 def url_scan(url, deep):
@@ -143,11 +146,15 @@ def url_scan(url, deep):
         "robots_info": info.get("robots_info"),
         "links": [],
         "subdomain_list": [],
+        "events": [],
     }
 
     if deep:
-        links, subdomains = _crawl(main_url, parsed, hostname, hostname_type, basic_domain)
+        links, subdomains, events = _crawl(
+            main_url, parsed, hostname, hostname_type, basic_domain
+        )
         result["links"] = links
         result["subdomain_list"] = subdomains
+        result["events"] = events
 
     return result

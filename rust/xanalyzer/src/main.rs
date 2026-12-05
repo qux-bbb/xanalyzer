@@ -43,6 +43,8 @@ struct SaveCtx {
     data_path: PathBuf,
 }
 
+const NL: &str = if cfg!(windows) { "\r\n" } else { "\n" };
+
 static SAVE: std::sync::OnceLock<Option<SaveCtx>> = std::sync::OnceLock::new();
 static LOG_FILE: std::sync::OnceLock<std::sync::Mutex<Option<fs::File>>> =
     std::sync::OnceLock::new();
@@ -59,7 +61,7 @@ fn log(level: &str, message: &str) {
         && let Some(file) = guard.as_mut()
     {
         use std::io::Write;
-        let _ = writeln!(file, "{line}");
+        let _ = write!(file, "{line}{NL}");
     }
 }
 
@@ -581,33 +583,81 @@ fn analyze_url(url: &str, deep: bool) {
     info!("processing {}", url);
     match urlscan::url_scan(url.to_string(), deep) {
         Ok(result) => {
-            if let Some(ips) = result.get("resolved_ip_list").and_then(Value::as_array) {
-                let list: Vec<String> = ips.iter().filter_map(|v| v.as_str().map(str::to_string)).collect();
-                info!("resolved_ip_list: {}", py_repr_list_str(&list));
-            }
-            if let Some(status) = result.get("status_code").and_then(Value::as_u64) {
-                info!("url status code: {}", status);
-            }
-            if let Some(robots) = result.get("robots_info") {
-                if !robots.is_null() {
-                    let data = bytes_of(robots);
-                    info!("site has robots.txt({} bytes)", data.len());
+            let kind = result
+                .get("hostname_type")
+                .and_then(Value::as_str)
+                .unwrap_or("other");
+            if kind == "domain" {
+                let ips = strings_of(result.get("resolved_ip_list").unwrap_or(&Value::Null));
+                if ips.is_empty() {
+                    warning!("unable to resolve to ip");
+                } else {
+                    info!("resolved_ip_list: {}", py_repr_list_str(&ips));
                 }
             }
-            let links = strings_of(result.get("links").unwrap_or(&Value::Null));
-            if !links.is_empty() {
-                info!("link num: {}", links.len());
+
+            let status = result.get("status_code").and_then(Value::as_u64).unwrap_or(0);
+            if status != 0 {
+                info!("url status code: {}", status);
+                if let Some(robots) = result.get("robots_info")
+                    && !robots.is_null()
+                {
+                    let data = bytes_of(robots);
+                    let word = if data.len() == 1 { "byte" } else { "bytes" };
+                    info!("site has robots.txt({} {}):", data.len(), word);
+                    if data.len() < 80 {
+                        info!("    content: {}", py_repr_bytes(&data));
+                    } else {
+                        info!("    80 bytes content: {}", py_repr_bytes(&data[..80]));
+                    }
+                    if let Some(ctx) = save_ctx()
+                        && fs::write(ctx.data_path.join("robots.txt"), &data).is_ok()
+                    {
+                        info!("robots.txt saved");
+                    }
+                }
             }
-            let subs = strings_of(result.get("subdomain_list").unwrap_or(&Value::Null));
-            if !subs.is_empty() {
-                info!("subdomain_list: {}", py_repr_list_str(&subs));
+
+            if deep {
+                if kind == "domain" {
+                    info!("scanning link and subdomain...");
+                } else {
+                    info!("scanning link...");
+                }
+                if let Some(events) = result.get("events").and_then(Value::as_array) {
+                    for event in events {
+                        let Some(pair) = event.as_array() else { continue };
+                        let name = pair.first().and_then(Value::as_str).unwrap_or("");
+                        let text = pair.get(1).and_then(Value::as_str).unwrap_or("");
+                        if name == "request" {
+                            info!("request: {}", text);
+                        } else {
+                            warning!("{}", text);
+                        }
+                    }
+                }
+                let links = strings_of(result.get("links").unwrap_or(&Value::Null));
+                info!("link num: {}", links.len());
+                let subs = strings_of(result.get("subdomain_list").unwrap_or(&Value::Null));
+                if kind == "domain" && !subs.is_empty() {
+                    info!("subdomain_list: {}", py_repr_list_str(&subs));
+                }
+                if let Some(ctx) = save_ctx() {
+                    let mut text = String::new();
+                    for link in links.iter().skip(1) {
+                        text.push_str(link);
+                        text.push_str(NL);
+                    }
+                    if !text.is_empty() {
+                        let _ = fs::write(ctx.data_path.join("url_links.txt"), text);
+                    }
+                }
             }
         }
         Err(e) => warning!("{e}"),
     }
     info!("{}", "-".repeat(80));
 }
-
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut files: Vec<String> = Vec::new();
