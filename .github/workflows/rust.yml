@@ -148,4 +148,5 @@ jobs:
         with:
           files: |
             dist/*
+          draft: true
           generate_release_notes: true
