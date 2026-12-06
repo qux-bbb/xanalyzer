@@ -49,6 +49,10 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 [CustomMessages]
 english.RunApp=Show the installed version
 chinesesimplified.RunApp=显示已安装的版本
+english.AdditionalTasks=Additional tasks
+chinesesimplified.AdditionalTasks=附加任务
+english.AddToPath=Add xanalyzer to the user PATH
+chinesesimplified.AddToPath=将 xanalyzer 加入用户 PATH
 
 [Files]
 Source: "{#MyBinDir}\xanalyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -57,9 +61,13 @@ Source: "{#MyBinDir}\xanalyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 
+[Tasks]
+Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:AdditionalTasks}"; Flags: checkedonce
+
 [Registry]
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
-  ValueData: "{olddata};{app}"; Check: NeedsAddPath('{app}')
+  ValueData: "{olddata};{app}"; \
+  Check: NeedsAddPath('{app}') and WizardIsTaskSelected('addtopath')
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--version"; \
