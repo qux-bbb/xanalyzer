@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use authenticode::{authenticode_digest, AttributeCertificateIterator, PeTrait};
+use authenticode::{AttributeCertificateIterator, PeTrait, authenticode_digest};
 use der::Encode;
 use object::read::pe::{PeFile32, PeFile64};
 /// Verification results aligned with `cert_fields`; the source's signify reports invalid
