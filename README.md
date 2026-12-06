@@ -132,9 +132,10 @@ python -m twine upload --repository pypi dist/*
 
 ### 安装
 
-- **Windows**：下载 `xanalyzer-setup-<version>.exe`，安装后 `xanalyzer` 与 `xa`
-  自动加入 PATH（`xa` 是指向同一份文件的硬链接，不额外占用磁盘）。安装包未签名，
-  首次运行会有 SmartScreen 提示。
+- **Windows**：下载 `xanalyzer-setup-<version>.exe`。安装时可选择界面语言，并可勾选
+  “加入 PATH”（默认勾选；仅为我安装写入用户 PATH，为所有用户安装写入系统 PATH）。
+  `xa` 是指向同一份文件的硬链接，不额外占用磁盘。安装包未签名，首次运行会有
+  SmartScreen 提示。
 - **Debian / Ubuntu**：`sudo apt install ./xanalyzer_<version>_amd64.deb`，
   `xa` 是 `/usr/bin/xanalyzer` 的符号链接。
 - **其它平台**：下载对应的 zip / tar.gz 解压后放到 PATH；zip 里的 `xa` 是

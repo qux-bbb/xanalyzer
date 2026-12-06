@@ -32,6 +32,8 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; Always offer the language choice; the detected UI language is preselected.
+ShowLanguageDialog=yes
 OutputBaseFilename=xanalyzer-setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
@@ -51,8 +53,8 @@ english.RunApp=Show the installed version
 chinesesimplified.RunApp=显示已安装的版本
 english.AdditionalTasks=Additional tasks
 chinesesimplified.AdditionalTasks=附加任务
-english.AddToPath=Add xanalyzer to the user PATH
-chinesesimplified.AddToPath=将 xanalyzer 加入用户 PATH
+english.AddToPath=Add xanalyzer to PATH
+chinesesimplified.AddToPath=将 xanalyzer 加入 PATH
 
 [Files]
 Source: "{#MyBinDir}\xanalyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -65,9 +67,15 @@ Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:AdditionalTasks}"; Flags: checkedonce
 
 [Registry]
+; Per-user install writes the user PATH; "all users" writes the system PATH.
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
   ValueData: "{olddata};{app}"; \
-  Check: NeedsAddPath('{app}') and WizardIsTaskSelected('addtopath')
+  Check: NeedsAddPath('{app}') and WizardIsTaskSelected('addtopath') and \
+    not IsAdminInstallMode
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; \
+  ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; \
+  Check: NeedsAddPath('{app}') and WizardIsTaskSelected('addtopath') and \
+    IsAdminInstallMode
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--version"; \
@@ -89,11 +97,27 @@ begin
       ExpandConstant('{app}\xa.exe'), False);
 end;
 
+function PathRootKey: Integer;
+begin
+  if IsAdminInstallMode then
+    Result := HKLM
+  else
+    Result := HKCU;
+end;
+
+function PathSubKey: String;
+begin
+  if IsAdminInstallMode then
+    Result := 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+  else
+    Result := 'Environment';
+end;
+
 function NeedsAddPath(Param: string): Boolean;
 var
   Paths: string;
 begin
-  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Paths) then
+  if not RegQueryStringValue(PathRootKey, PathSubKey, 'Path', Paths) then
   begin
     Result := True;
     Exit;
@@ -101,18 +125,13 @@ begin
   Result := Pos(';' + Lowercase(Param) + ';', ';' + Lowercase(Paths) + ';') = 0;
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+procedure RemoveFromPath(RootKey: Integer; const SubKey: String);
 var
   Paths: string;
   Needle: string;
   Position: Integer;
 begin
-  if CurUninstallStep = usUninstall then
-    DeleteFile(ExpandConstant('{app}\xa.exe'));
-
-  if CurUninstallStep <> usPostUninstall then
-    Exit;
-  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Paths) then
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', Paths) then
     Exit;
 
   Needle := Lowercase(';' + ExpandConstant('{app}'));
@@ -120,10 +139,25 @@ begin
   if Position > 0 then
   begin
     Delete(Paths, Position, Length(Needle));
-    RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Paths);
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', Paths);
   end
   else if Lowercase(Paths) = Lowercase(ExpandConstant('{app}')) then
   begin
-    RegWriteExpandStringValue(HKCU, 'Environment', 'Path', '');
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', '');
   end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    DeleteFile(ExpandConstant('{app}\xa.exe'));
+
+  if CurUninstallStep <> usPostUninstall then
+    Exit;
+
+  { The entry lives in HKCU for a per-user install and in HKLM for all users. }
+  RemoveFromPath(HKCU, 'Environment');
+  if IsAdmin then
+    RemoveFromPath(HKLM,
+      'SYSTEM\CurrentControlSet\Control\Session Manager\Environment');
 end;
