@@ -47,7 +47,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "{#MyBinDir}\xanalyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#MyBinDir}\xa.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -62,6 +61,21 @@ Filename: "{app}\{#MyAppExeName}"; Parameters: "--version"; \
   Description: "Show the installed version"; Flags: postinstall nowait skipifsilent
 
 [Code]
+function CreateHardLinkW(lpFileName, lpExistingFileName: String;
+  lpSecurityAttributes: Cardinal): Boolean;
+  external 'CreateHardLinkW@kernel32.dll stdcall';
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  { xa is the same program: a hard link costs no extra disk space. }
+  if not CreateHardLinkW(ExpandConstant('{app}\xa.exe'),
+    ExpandConstant('{app}\xanalyzer.exe'), 0) then
+    FileCopy(ExpandConstant('{app}\xanalyzer.exe'),
+      ExpandConstant('{app}\xa.exe'), False);
+end;
+
 function NeedsAddPath(Param: string): Boolean;
 var
   Paths: string;
@@ -80,6 +94,9 @@ var
   Needle: string;
   Position: Integer;
 begin
+  if CurUninstallStep = usUninstall then
+    DeleteFile(ExpandConstant('{app}\xa.exe'));
+
   if CurUninstallStep <> usPostUninstall then
     Exit;
   if not RegQueryStringValue(HKCU, 'Environment', 'Path', Paths) then

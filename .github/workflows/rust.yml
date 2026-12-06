@@ -98,15 +98,18 @@ jobs:
           asset = os.environ["ASSET"]
           out = pathlib.Path("dist") / f"xanalyzer-{version}-{asset}"
           out.parent.mkdir(parents=True, exist_ok=True)
-          alias = "xa.exe" if os.name == "nt" else "xa"
           if out.suffix == ".zip":
               with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
                   archive.write(src, exe)
-                  archive.write(src, alias)
+                  archive.writestr("xa.cmd", "@xanalyzer %*\r\n")
           else:
               with tarfile.open(out, "w:gz") as archive:
                   archive.add(src, exe)
-                  archive.add(src, alias)
+                  link = tarfile.TarInfo("xa")
+                  link.type = tarfile.SYMTYPE
+                  link.linkname = exe
+                  link.mode = 0o755
+                  archive.addfile(link)
           print(out, out.stat().st_size)
       - name: windows installer
         if: runner.os == 'Windows'
@@ -115,7 +118,6 @@ jobs:
           $version = (Get-Content xanalyzer/VERSION -Raw).Trim()
           $numeric = ($version -split "-")[0]
           $bin = (Resolve-Path "rust/xanalyzer/target/${{ matrix.target }}/release").Path
-          Copy-Item "$bin/xanalyzer.exe" "$bin/xa.exe" -Force
           choco install innosetup --no-progress -y
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "/DMyVersionNumeric=$numeric" "/DMyBinDir=$bin" "/O$($PWD.Path)\dist" "rust\xanalyzer\installer\xanalyzer.iss"
       - name: linux package
@@ -126,7 +128,6 @@ jobs:
           deb_version=$(echo "$version" | sed 's/-/~/g')
           mkdir -p rust/xanalyzer/dist-pkg
           cp "rust/xanalyzer/target/${{ matrix.target }}/release/xanalyzer" rust/xanalyzer/dist-pkg/xanalyzer
-          cp rust/xanalyzer/dist-pkg/xanalyzer rust/xanalyzer/dist-pkg/xa
           sed "s/@VERSION@/$deb_version/" rust/xanalyzer/installer/nfpm.yaml.tmpl > rust/xanalyzer/installer/nfpm.yaml
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
           "$(go env GOPATH)/bin/nfpm" package --config rust/xanalyzer/installer/nfpm.yaml --packager deb --target dist/
