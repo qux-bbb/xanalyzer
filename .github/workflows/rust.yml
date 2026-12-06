@@ -95,7 +95,8 @@ jobs:
           exe = "xanalyzer.exe" if os.name == "nt" else "xanalyzer"
           src = pathlib.Path("rust/xanalyzer/target") / os.environ["TARGET"] / "release" / exe
           version = pathlib.Path("xanalyzer/VERSION").read_text(encoding="utf-8").strip()
-          out = pathlib.Path("dist") / f"xanalyzer-{version}-{os.environ[\"ASSET\"]}"
+          asset = os.environ["ASSET"]
+          out = pathlib.Path("dist") / f"xanalyzer-{version}-{asset}"
           out.parent.mkdir(parents=True, exist_ok=True)
           alias = "xa.exe" if os.name == "nt" else "xa"
           if out.suffix == ".zip":
