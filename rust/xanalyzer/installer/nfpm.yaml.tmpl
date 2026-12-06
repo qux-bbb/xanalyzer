@@ -1,0 +1,23 @@
+# nfpm template for the Debian package; CI replaces @VERSION@ from xanalyzer/VERSION.
+name: xanalyzer
+arch: amd64
+platform: linux
+version: "@VERSION@"
+section: utils
+priority: optional
+maintainer: qux-bbb <1147635419@qq.com>
+description: |
+  Analyze files and urls (Rust port).
+  File hashes and type, strings, PE/ELF/JPG details, packers, certificates,
+  and website checks. No Python or libmagic needed at runtime.
+license: MIT
+homepage: https://github.com/qux-bbb/xanalyzer
+contents:
+  - src: rust/xanalyzer/dist-pkg/xanalyzer
+    dst: /usr/bin/xanalyzer
+    file_info:
+      mode: 0755
+  - src: rust/xanalyzer/dist-pkg/xa
+    dst: /usr/bin/xa
+    file_info:
+      mode: 0755

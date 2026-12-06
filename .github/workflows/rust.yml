@@ -106,10 +106,31 @@ jobs:
                   archive.add(src, exe)
                   archive.add(src, alias)
           print(out, out.stat().st_size)
+      - name: windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content xanalyzer/VERSION -Raw).Trim()
+          $bin = (Resolve-Path "rust/xanalyzer/target/${{ matrix.target }}/release").Path
+          Copy-Item "$bin/xanalyzer.exe" "$bin/xa.exe" -Force
+          choco install innosetup --no-progress -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "/DMyBinDir=$bin" "/O$($PWD.Path)\dist" "rust\xanalyzer\installer\xanalyzer.iss"
+      - name: linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          version=$(tr -d '[:space:]' < xanalyzer/VERSION)
+          mkdir -p rust/xanalyzer/dist-pkg
+          cp "rust/xanalyzer/target/${{ matrix.target }}/release/xanalyzer" rust/xanalyzer/dist-pkg/xanalyzer
+          cp rust/xanalyzer/dist-pkg/xanalyzer rust/xanalyzer/dist-pkg/xa
+          sed "s/@VERSION@/$version/" rust/xanalyzer/installer/nfpm.yaml.tmpl > rust/xanalyzer/installer/nfpm.yaml
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          "$(go env GOPATH)/bin/nfpm" package --config rust/xanalyzer/installer/nfpm.yaml --packager deb --target dist/
+          rm rust/xanalyzer/installer/nfpm.yaml
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
-          path: dist/${{ matrix.asset }}
+          path: dist/*
 
   publish:
     name: publish

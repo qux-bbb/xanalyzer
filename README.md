@@ -127,8 +127,17 @@ python -m twine upload --repository pypi dist/*
 
 ## Rust 版本（实验，双轨发布）
 
-`rust/xanalyzer` 是同一工具的纯 Rust 实现，构建后是单个可执行文件，不需要 Python，
-也不需要安装 libmagic：
+`rust/xanalyzer` 是同一工具的纯 Rust 实现，分发为单个可执行文件，不需要 Python，
+也不需要安装 libmagic。
+
+### 安装
+
+- **Windows**：下载 `xanalyzer-setup-<version>.exe`，安装后 `xanalyzer` 与 `xa`
+  自动加入 PATH。安装包未签名，首次运行会有 SmartScreen 提示。
+- **Debian / Ubuntu**：`sudo apt install ./xanalyzer_<version>_amd64.deb`
+- **其它平台**：下载对应的 zip / tar.gz，解压后放到 PATH。
+
+### 从源码构建
 
 ```r
 cd rust/xanalyzer
@@ -144,7 +153,8 @@ cargo build --release
 - **证书验签**改为摘要 + RSA 校验，原先被 signify 误判为 `invalid` 的签名现在为
   `valid`。
 
-尚未实现：终端颜色、PE32 文件的资源类型扫描；全语料回归与 CI 尚未接入。
+尚未实现：终端颜色；macOS 产物目前只构建 arm64。安装包与发布链路尚未在正式
+release 中验证过（Windows 安装包使用 Inno Setup，Linux 使用 nfpm 生成 .deb）。
 
 ## 其它
 这个项目的有些功能可能会用到:  
