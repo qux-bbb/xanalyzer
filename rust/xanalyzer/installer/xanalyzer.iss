@@ -9,6 +9,10 @@
   #define MyBinDir "..\target\release"
 #endif
 
+#ifndef MyVersionNumeric
+  #define MyVersionNumeric "0.0.0"
+#endif
+
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
@@ -20,6 +24,7 @@
 AppId={{6E1B0D5A-2C7E-4E1B-9F0A-3D5C8B7A1E42}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyVersionNumeric}
 AppPublisher=qux-bbb
 AppPublisherURL=https://github.com/qux-bbb/xanalyzer
 DefaultDirName={autopf}\xanalyzer
