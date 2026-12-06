@@ -12,6 +12,7 @@ use serde_json::Value;
 
 #[path = "../../xa-cert/src/port.rs"]
 mod cert;
+mod cert_verify;
 #[path = "../../xa-elf/src/port.rs"]
 mod elf;
 #[path = "../../xa-filetype/src/port.rs"]
@@ -387,7 +388,7 @@ fn analyze_pe(
         }
     }
 
-    if let Ok(results) = cert::verify_results(content)
+    if let Ok(results) = cert_verify::verify_results(content)
         && let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec())
     {
         if !certs.is_empty() {
