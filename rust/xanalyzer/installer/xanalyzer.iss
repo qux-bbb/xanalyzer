@@ -1,4 +1,4 @@
-; Inno Setup script for the Rust xanalyzer.
+﻿; Inno Setup script for the Rust xanalyzer.
 ;
 ; Build (from the repo root, after `cargo build --release --target <target>`):
 ;   ISCC.exe /DMyAppVersion=<version> /O<dist> rust\xanalyzer\installer\xanalyzer.iss
@@ -44,6 +44,11 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+
+[CustomMessages]
+english.RunApp=Show the installed version
+chinesesimplified.RunApp=显示已安装的版本
 
 [Files]
 Source: "{#MyBinDir}\xanalyzer.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -58,7 +63,7 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--version"; \
-  Description: "Show the installed version"; Flags: postinstall nowait skipifsilent
+  Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function CreateHardLinkW(lpFileName, lpExistingFileName: String;
