@@ -75,6 +75,10 @@ english.InstallModeRestartError=Setup could not be restarted with administrator 
 chinesesimplified.InstallModeRestartError=无法以管理员权限重新启动安装程序。
 english.InstallModeRestartHint=Choose "Only for me", or run this installer as an administrator.
 chinesesimplified.InstallModeRestartHint=您可以改选“仅为我安装”，或以管理员身份重新运行此安装程序。
+english.InstallModeRestartCancelled=The administrator prompt was cancelled or closed.
+chinesesimplified.InstallModeRestartCancelled=管理员权限请求被取消或关闭了。
+english.InstallModeRestartDenied=Windows refused the request without asking. The current account is probably not an administrator, UAC is turned off, or the "Application Information" service is not running. Choose "Only for me", or sign in with an administrator account and run this installer again.
+chinesesimplified.InstallModeRestartDenied=Windows 没有弹出提示，直接拒绝了该请求。通常是因为当前账户不是管理员、UAC 已被关闭，或“Application Information”服务未运行。您可以改选“仅为我安装”，或改用管理员账户重新运行此安装程序。
 english.AdditionalTasks=Additional tasks
 chinesesimplified.AdditionalTasks=附加任务
 english.AddToPath=Add xanalyzer to PATH
@@ -168,6 +172,20 @@ begin
     Result := ErrorCode;
 end;
 
+{ Why the restart failed matters: a dismissed UAC prompt is the user's choice,
+  while error 5 without any prompt means Windows refused to elevate at all
+  (no administrator account, UAC turned off, or the Application Information
+  service not running), so no retry will help until that changes. }
+function RestartErrorHint(ErrorCode: Integer): String;
+begin
+  if ErrorCode = 1223 then { ERROR_CANCELLED }
+    Result := ExpandConstant('{cm:InstallModeRestartCancelled}')
+  else if ErrorCode = 5 then { ERROR_ACCESS_DENIED }
+    Result := ExpandConstant('{cm:InstallModeRestartDenied}')
+  else
+    Result := ExpandConstant('{cm:InstallModeRestartHint}');
+end;
+
 function InitializeSetup: Boolean;
 var
   Answer, ErrorCode: Integer;
@@ -209,7 +227,7 @@ begin
 
     MsgBox(ExpandConstant('{cm:InstallModeRestartError}') + #13#10#13#10 +
       IntToStr(ErrorCode) + ': ' + SysErrorMessage(ErrorCode) + #13#10#13#10 +
-      ExpandConstant('{cm:InstallModeRestartHint}'), mbError, MB_OK);
+      RestartErrorHint(ErrorCode), mbError, MB_OK);
   end;
 end;
 
