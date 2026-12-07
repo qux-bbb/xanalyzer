@@ -73,6 +73,8 @@ english.InstallModeAllUsersNote=Installs to Program Files; requires administrato
 chinesesimplified.InstallModeAllUsersNote=安装到 Program Files，需要管理员权限。
 english.InstallModeRestartError=Setup could not be restarted with administrator rights.
 chinesesimplified.InstallModeRestartError=无法以管理员权限重新启动安装程序。
+english.InstallModeRestartHint=Choose "Only for me", or run this installer as an administrator.
+chinesesimplified.InstallModeRestartHint=您可以改选“仅为我安装”，或以管理员身份重新运行此安装程序。
 english.AdditionalTasks=Additional tasks
 chinesesimplified.AdditionalTasks=附加任务
 english.AddToPath=Add xanalyzer to PATH
@@ -100,6 +102,9 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
     IsAdminInstallMode
 
 [Code]
+const
+  DRIVE_REMOTE = 4; { GetDriveTypeW result for a network drive }
+
 function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   lpSecurityAttributes: Cardinal): Boolean;
   external 'CreateHardLinkW@kernel32.dll stdcall';
@@ -108,7 +113,11 @@ function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   administrative install mode requires elevation. So when the user picks
   "all users" we start a second, elevated Setup with /ALLUSERS and quit this
   one. This runs after the language dialog, so the language chosen there is
-  passed along. }
+  passed along. If the restart fails, the question is asked again instead of
+  ending Setup, so the user can still choose a per-user install. }
+function GetDriveTypeW(lpRootPathName: String): Cardinal;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
 function HasCurrentUserParam: Boolean;
 var
   I: Integer;
@@ -122,10 +131,46 @@ begin
     end;
 end;
 
-function InitializeSetup: Boolean;
+{ An elevated process may be unable to start a program located on a network
+  share: a UNC path leaves it without a valid working directory, and mapped
+  drives belong to the logon session of the unelevated user. Copy Setup to
+  the local temp folder first in that case. }
+function SetupForElevation: String;
+var
+  Source, Target: String;
+begin
+  Source := ExpandConstant('{srcexe}');
+  Result := Source;
+  if (Copy(Source, 1, 2) <> '\\') and
+    (GetDriveTypeW(ExtractFileDrive(Source) + '\') <> DRIVE_REMOTE) then
+    Exit;
+
+  Target := AddBackslash(GetTempDir) + 'xanalyzer-setup-allusers.exe';
+  DeleteFile(Target); { stale copy from an earlier attempt, if any }
+  if FileCopy(Source, Target, False) then
+    Result := Target;
+end;
+
+{ Returns 0 when the elevated Setup was started, otherwise the Windows error
+  code reported by ShellExec. }
+function RestartAsAllUsers: Integer;
 var
   ErrorCode: Integer;
-  Params: String;
+  Exe: String;
+begin
+  Exe := SetupForElevation;
+  { /Lang keeps the language chosen before this point, so the elevated copy
+    does not ask for it again. }
+  if ShellExec('runas', Exe, '/ALLUSERS /Lang=' + ExpandConstant('{language}'),
+    ExtractFileDir(Exe), SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+    Result := 0
+  else
+    Result := ErrorCode;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Answer, ErrorCode: Integer;
   ButtonLabels: TArrayOfString;
 begin
   Result := True;
@@ -139,22 +184,32 @@ begin
     ExpandConstant('{cm:InstallModeCurrentUserNote}'),
     ExpandConstant('{cm:InstallModeAllUsers}') + #13#10 +
     ExpandConstant('{cm:InstallModeAllUsersNote}')];
-  case TaskDialogMsgBox(ExpandConstant('{cm:InstallModeInstruction}'),
-    ExpandConstant('{cm:InstallModeText}'), mbInformation, MB_YESNOCANCEL,
-    ButtonLabels, IDNO) of
-    IDYES:
-      Result := True; { keep the default per-user mode }
-    IDNO:
-      begin
-        { /Lang keeps the language chosen in the dialog before this point. }
-        Params := '/ALLUSERS /Lang=' + ExpandConstant('{language}');
-        if not ShellExec('runas', ExpandConstant('{srcexe}'), Params, '',
-          SW_SHOWNORMAL, ewNoWait, ErrorCode) then
-          MsgBox(ExpandConstant('{cm:InstallModeRestartError}'), mbError, MB_OK);
-        Result := False;
-      end;
-  else
-    Result := False; { cancelled }
+
+  while True do
+  begin
+    Answer := TaskDialogMsgBox(ExpandConstant('{cm:InstallModeInstruction}'),
+      ExpandConstant('{cm:InstallModeText}'), mbInformation, MB_YESNOCANCEL,
+      ButtonLabels, IDNO);
+
+    if Answer = IDYES then
+      Exit; { keep the default per-user mode and continue in this instance }
+
+    if Answer <> IDNO then
+    begin
+      Result := False; { cancelled, or the dialog was closed }
+      Exit;
+    end;
+
+    ErrorCode := RestartAsAllUsers;
+    if ErrorCode = 0 then
+    begin
+      Result := False; { the elevated instance continues from here }
+      Exit;
+    end;
+
+    MsgBox(ExpandConstant('{cm:InstallModeRestartError}') + #13#10#13#10 +
+      IntToStr(ErrorCode) + ': ' + SysErrorMessage(ErrorCode) + #13#10#13#10 +
+      ExpandConstant('{cm:InstallModeRestartHint}'), mbError, MB_OK);
   end;
 end;
 
