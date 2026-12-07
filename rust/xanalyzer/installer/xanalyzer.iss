@@ -106,12 +106,13 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
     IsAdminInstallMode
 
 [Code]
-const
-  DRIVE_REMOTE = 4; { GetDriveTypeW result for a network drive }
-
 function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   lpSecurityAttributes: Cardinal): Boolean;
   external 'CreateHardLinkW@kernel32.dll stdcall';
+
+function CopyFileW(lpExistingFileName, lpNewFileName: String;
+  bFailIfExists: Boolean): Boolean;
+  external 'CopyFileW@kernel32.dll stdcall';
 
 { The install mode cannot be changed inside a running Setup, and enabling
   administrative install mode requires elevation. So when the user picks
@@ -119,9 +120,6 @@ function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   one. This runs after the language dialog, so the language chosen there is
   passed along. If the restart fails, the question is asked again instead of
   ending Setup, so the user can still choose a per-user install. }
-function GetDriveTypeW(lpRootPathName: String): Cardinal;
-  external 'GetDriveTypeW@kernel32.dll stdcall';
-
 function HasCurrentUserParam: Boolean;
 var
   I: Integer;
@@ -135,24 +133,22 @@ begin
     end;
 end;
 
-{ An elevated process may be unable to start a program located on a network
-  share: a UNC path leaves it without a valid working directory, and mapped
-  drives belong to the logon session of the unelevated user. Copy Setup to
-  the local temp folder first in that case. }
+{ Setup refuses to run, copy or rename its own source file before the
+  installation step starts (Exec, ShellExec, FileCopy and RenameFile all
+  return ERROR_ACCESS_DENIED), so the elevated instance is started from a copy
+  in the user's temp folder. Starting the copy also sidesteps Setup's own
+  location being a network share, a substituted drive or a read-only folder. }
 function SetupForElevation: String;
 var
   Source, Target: String;
 begin
   Source := ExpandConstant('{srcexe}');
-  Result := Source;
-  if (Copy(Source, 1, 2) <> '\\') and
-    (GetDriveTypeW(ExtractFileDrive(Source) + '\') <> DRIVE_REMOTE) then
-    Exit;
-
   Target := AddBackslash(GetTempDir) + 'xanalyzer-setup-allusers.exe';
   DeleteFile(Target); { stale copy from an earlier attempt, if any }
-  if FileCopy(Source, Target, False) then
-    Result := Target;
+  if CopyFileW(Source, Target, False) then
+    Result := Target
+  else
+    Result := Source;
 end;
 
 { Returns 0 when the elevated Setup was started, otherwise the Windows error
