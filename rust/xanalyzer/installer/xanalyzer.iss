@@ -30,8 +30,15 @@ AppPublisherURL=https://github.com/qux-bbb/xanalyzer
 DefaultDirName={autopf}\xanalyzer
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
+; The wizard starts with the destination page; the install mode is asked in
+; [Code] after the language dialog, not by Setup's own startup dialog. The
+; language dialog is the first thing the user sees.
+DisableStartupPrompt=yes
+DisableWelcomePage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+; /ALLUSERS and /CURRENTUSER remain supported, but Setup no longer shows its
+; install mode dialog before the language dialog: InitializeSetup asks instead.
+PrivilegesRequiredOverridesAllowed=commandline
 ; Always offer the language choice; the detected UI language is preselected.
 ShowLanguageDialog=yes
 OutputBaseFilename=xanalyzer-setup-{#MyAppVersion}
@@ -49,8 +56,20 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-english.RunApp=Show the installed version
-chinesesimplified.RunApp=显示已安装的版本
+english.InstallModeInstruction=Choose an installation mode
+chinesesimplified.InstallModeInstruction=选择安装模式
+english.InstallModeText=You can install xanalyzer for yourself only, or for all users of this computer.
+chinesesimplified.InstallModeText=您可以将 xanalyzer 仅安装给当前用户，或安装给此计算机的所有用户。
+english.InstallModeCurrentUser=Only for &me
+chinesesimplified.InstallModeCurrentUser=仅为我安装
+english.InstallModeCurrentUserNote=Installs to your user folder; no administrator rights needed.
+chinesesimplified.InstallModeCurrentUserNote=安装到当前用户目录，不需要管理员权限。
+english.InstallModeAllUsers=For &all users
+chinesesimplified.InstallModeAllUsers=为所有用户安装
+english.InstallModeAllUsersNote=Installs to Program Files; requires administrator rights.
+chinesesimplified.InstallModeAllUsersNote=安装到 Program Files，需要管理员权限。
+english.InstallModeRestartError=Setup could not be restarted with administrator rights.
+chinesesimplified.InstallModeRestartError=无法以管理员权限重新启动安装程序。
 english.AdditionalTasks=Additional tasks
 chinesesimplified.AdditionalTasks=附加任务
 english.AddToPath=Add xanalyzer to PATH
@@ -77,14 +96,64 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
   Check: NeedsAddPath('{app}') and WizardIsTaskSelected('addtopath') and \
     IsAdminInstallMode
 
-[Run]
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--version"; \
-  Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent
-
 [Code]
 function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   lpSecurityAttributes: Cardinal): Boolean;
   external 'CreateHardLinkW@kernel32.dll stdcall';
+
+{ The install mode cannot be changed inside a running Setup, and enabling
+  administrative install mode requires elevation. So when the user picks
+  "all users" we start a second, elevated Setup with /ALLUSERS and quit this
+  one. This runs after the language dialog, so the language chosen there is
+  passed along. }
+function HasCurrentUserParam: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/CURRENTUSER') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  ErrorCode: Integer;
+  Params: String;
+  ButtonLabels: TArrayOfString;
+begin
+  Result := True;
+
+  { Nothing to ask when silent, when /ALLUSERS already selected the mode, or
+    when /CURRENTUSER was given explicitly. }
+  if WizardSilent or IsAdminInstallMode or HasCurrentUserParam then
+    Exit;
+
+  ButtonLabels := [ExpandConstant('{cm:InstallModeCurrentUser}') + #13#10 +
+    ExpandConstant('{cm:InstallModeCurrentUserNote}'),
+    ExpandConstant('{cm:InstallModeAllUsers}') + #13#10 +
+    ExpandConstant('{cm:InstallModeAllUsersNote}')];
+  case TaskDialogMsgBox(ExpandConstant('{cm:InstallModeInstruction}'),
+    ExpandConstant('{cm:InstallModeText}'), mbInformation, MB_YESNOCANCEL,
+    ButtonLabels, IDNO) of
+    IDYES:
+      Result := True; { keep the default per-user mode }
+    IDNO:
+      begin
+        { /Lang keeps the language chosen in the dialog before this point. }
+        Params := '/ALLUSERS /Lang=' + ExpandConstant('{language}');
+        if not ShellExec('runas', ExpandConstant('{srcexe}'), Params, '',
+          SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+          MsgBox(ExpandConstant('{cm:InstallModeRestartError}'), mbError, MB_OK);
+        Result := False;
+      end;
+  else
+    Result := False; { cancelled }
+  end;
+end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
