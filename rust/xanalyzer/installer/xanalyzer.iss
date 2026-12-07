@@ -24,6 +24,9 @@
 AppId={{6E1B0D5A-2C7E-4E1B-9F0A-3D5C8B7A1E42}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+; Explicit: Inno's default AppVerName uses the localized "NameAndVersion"
+; message ("xanalyzer 版本 %2" in Chinese) for the ARP entry and window titles.
+AppVerName={#MyAppName} {#MyAppVersion}
 VersionInfoVersion={#MyVersionNumeric}
 AppPublisher=qux-bbb
 AppPublisherURL=https://github.com/qux-bbb/xanalyzer
