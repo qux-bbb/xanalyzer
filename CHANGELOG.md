@@ -1,7 +1,9 @@
 # Change Log
 
-### 1.3.0（Rust 版，双轨发布）
+### 1.3.0（Rust 版）
 - 新增纯 Rust 可执行文件（`rust/xanalyzer`），不依赖 Python 与 libmagic
+- **Python 实现自本版本起停止发布与维护**：Rust 版成为唯一的发布版本，Python 代码
+  暂时保留在仓库中，作为全语料对照测试的基准，后续版本移除
 - **注意**：文件类型描述文本改由 file(1) 规则库的 Rust 实现生成，措辞与 libmagic
   不同（例如 `PE32+ executable for MS Windows 6.00 (console), x86-64, 7 sections`）。
   扩展名、类型判定、工具推荐与分派逻辑不变；依赖描述文本的脚本需要调整
