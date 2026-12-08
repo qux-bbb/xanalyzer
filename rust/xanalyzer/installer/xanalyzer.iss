@@ -106,6 +106,11 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
     IsAdminInstallMode
 
 [Code]
+var
+  { Temp copy created for the elevated restart, empty when Setup has to run the
+    original file instead. Removed once the elevated instance has finished. }
+  ElevationCopy: String;
+
 function CreateHardLinkW(lpFileName, lpExistingFileName: String;
   lpSecurityAttributes: Cardinal): Boolean;
   external 'CreateHardLinkW@kernel32.dll stdcall';
@@ -144,15 +149,22 @@ var
 begin
   Source := ExpandConstant('{srcexe}');
   Target := AddBackslash(GetTempDir) + 'xanalyzer-setup-allusers.exe';
+  ElevationCopy := '';
   DeleteFile(Target); { stale copy from an earlier attempt, if any }
   if CopyFileW(Source, Target, False) then
-    Result := Target
+  begin
+    ElevationCopy := Target;
+    Result := Target;
+  end
   else
     Result := Source;
 end;
 
-{ Returns 0 when the elevated Setup was started, otherwise the Windows error
-  code reported by ShellExec. }
+{ Returns 0 when the elevated Setup ran, otherwise the Windows error code
+  reported by ShellExec. Waits for the elevated instance, so the copy can be
+  deleted once it finishes and this instance does not report "done" while the
+  real installation is still running. ErrorCode holds the exit code of the
+  elevated Setup on success, so it is only used when ShellExec itself fails. }
 function RestartAsAllUsers: Integer;
 var
   ErrorCode: Integer;
@@ -162,10 +174,16 @@ begin
   { /Lang keeps the language chosen before this point, so the elevated copy
     does not ask for it again. }
   if ShellExec('runas', Exe, '/ALLUSERS /Lang=' + ExpandConstant('{language}'),
-    ExtractFileDir(Exe), SW_SHOWNORMAL, ewNoWait, ErrorCode) then
+    ExtractFileDir(Exe), SW_SHOWNORMAL, ewWaitUntilTerminated, ErrorCode) then
     Result := 0
   else
     Result := ErrorCode;
+
+  if ElevationCopy <> '' then
+  begin
+    DeleteFile(ElevationCopy);
+    ElevationCopy := '';
+  end;
 end;
 
 { Why the restart failed matters: a dismissed UAC prompt is the user's choice,
