@@ -61,6 +61,32 @@ jobs:
       - name: full-corpus comparison
         run: python tools/cli_compare.py --all
 
+  installer:
+    name: installer (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: build
+        run: cargo build --release --manifest-path rust/xanalyzer/Cargo.toml
+      - name: compile script
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content xanalyzer/VERSION -Raw).Trim()
+          $numeric = ($version -split "-")[0]
+          $bin = (Resolve-Path "rust/xanalyzer/target/release").Path
+          choco install innosetup --no-progress -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "/DMyVersionNumeric=$numeric" "/DMyBinDir=$bin" "/O$($PWD.Path)\dist" "rust\xanalyzer\installer\xanalyzer.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC failed with exit code $LASTEXITCODE"
+          }
+          $setup = "dist\xanalyzer-setup-$version.exe"
+          if (-not (Test-Path $setup)) {
+            throw "$setup was not produced"
+          }
+          Write-Host "$setup $((Get-Item $setup).Length) bytes"
+
   release:
     name: release (${{ matrix.os }})
     if: startsWith(github.ref, 'refs/tags/v')
