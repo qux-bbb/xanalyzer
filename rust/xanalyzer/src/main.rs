@@ -388,9 +388,8 @@ fn analyze_pe(
         }
     }
 
-    if let Ok(results) = cert_verify::verify_results(content)
-        && let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec())
-    {
+    if let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec()) {
+        let results = cert_verify::verify(content, Some(path));
         if !certs.is_empty() {
             info!("contains certificates:");
         }
@@ -409,11 +408,18 @@ fn analyze_pe(
             }
             info!("    Valid from: {}", field("valid_from"));
             info!("    Valid to: {}", field("valid_to"));
-            let result = results.get(index).map(String::as_str).unwrap_or("unknown");
-            if result == "valid" {
-                info!("    Verify result: {}", result);
+            let Some(result) = results.get(index) else {
+                continue;
+            };
+            if result.signature.valid {
+                info!("    Signature: valid");
             } else {
-                warning!("    Verify result: {}", result);
+                warning!("    Signature: {}", result.signature.text());
+            }
+            if result.trust.status == cert_verify::TrustStatus::Trusted {
+                info!("    Trust: {}", result.trust.text());
+            } else {
+                warning!("    Trust: {}", result.trust.text());
             }
         }
     }

@@ -8,7 +8,7 @@
 #![forbid(unsafe_code)]
 
 use authenticode::PeTrait;
-use der::{Decode, SliceReader};
+use der::{Decode, Encode, SliceReader};
 use object::read::pe::{PeFile32, PeFile64};
 use serde_json::{Value, json};
 
@@ -80,10 +80,16 @@ fn push_signers(signed: &cms::signed_data::SignedData, out: &mut Vec<Value>, dep
         else {
             continue;
         };
-        let Some(cert) = certificates
-            .iter()
-            .find(|c| c.tbs_certificate.serial_number == identifier.serial_number)
-        else {
+        let Some(cert) = certificates.iter().find(|c| {
+            c.tbs_certificate.serial_number == identifier.serial_number
+                && match (
+                    c.tbs_certificate.issuer.to_der(),
+                    identifier.issuer.to_der(),
+                ) {
+                    (Ok(a), Ok(b)) => a == b,
+                    _ => false,
+                }
+        }) else {
             continue;
         };
         let body = &cert.tbs_certificate;

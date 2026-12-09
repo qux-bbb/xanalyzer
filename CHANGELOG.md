@@ -1,5 +1,12 @@
 # Change Log
 
+### 未发布
+- 证书校验拆分为 `Signature:`（文件摘要 + RSA 签名）与 `Trust:`（Windows 系统信任链）：
+  自签名或不受信 CA 签发的 PE 不再显示为 `valid`
+- `Trust:` 标注为文件级结论，并注明不检查吊销状态
+- 双签（嵌套签名）逐个签名校验，不再只展示字段
+- 修复证书匹配只比较序列号的问题（同时比较签发者），避免多证书文件的结果错位
+
 ### 1.3.0（Rust 版）
 - 新增纯 Rust 可执行文件（`rust/xanalyzer`），不依赖 Python 与 libmagic
 - **Python 实现自本版本起停止发布与维护**：Rust 版成为唯一的发布版本，Python 代码
