@@ -405,6 +405,8 @@ fn analyze_pe(
             info!("    Serial number: {}", field("serial_number"));
             if cert.get("signing_time").map(Value::is_null).unwrap_or(true) {
                 warning!("    Can not get signing time, please view it manually");
+            } else {
+                info!("    Signing time: {}", field("signing_time"));
             }
             info!("    Valid from: {}", field("valid_from"));
             info!("    Valid to: {}", field("valid_to"));
