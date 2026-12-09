@@ -631,16 +631,28 @@ mod tests {
     }
 
     /// Dual-signed files are not part of the fixture set (copyrighted system
-    /// binaries); reuse a copy that ships with Windows when it is present.
+    /// binaries); reuse a copy that ships with Windows. Some Windows images only
+    /// ship single-signed builds, so try a few well-known candidates and skip when
+    /// none of them is dual-signed.
     #[test]
     fn nested_signatures_are_verified_separately() {
-        let path = Path::new(r"C:\Windows\System32\ApplicationFrameHost.exe");
-        if !path.exists() {
+        let candidates = [
+            r"C:\Windows\System32\ApplicationFrameHost.exe",
+            r"C:\Windows\System32\dllhost.exe",
+            r"C:\Windows\System32\taskmgr.exe",
+        ];
+        let sample = candidates.iter().find_map(|name| {
+            let path = Path::new(name);
+            let content = std::fs::read(path).ok()?;
+            let fields = crate::cert::cert_fields(content.clone()).expect("cert_fields succeeds");
+            let count = fields.as_array().map_or(0, Vec::len);
+            (count >= 2).then_some((path, content, count))
+        });
+        let Some((path, content, expected)) = sample else {
             return;
-        }
-        let content = std::fs::read(path).expect("system fixture is readable");
+        };
         let results = verify(&content, Some(path));
-        assert!(results.len() >= 2, "expected both nested signatures");
+        assert_eq!(results.len(), expected, "{path:?}");
         for result in &results {
             assert!(result.signature.valid, "{}", result.signature.text());
         }
