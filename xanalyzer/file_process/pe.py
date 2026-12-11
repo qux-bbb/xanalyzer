@@ -266,7 +266,11 @@ class PeAnalyzer:
                 cert_info["subject"] = cert.subject.dn
                 cert_info["issuer"] = cert.issuer.dn
                 cert_info["serial_number"] = cert.serial_number
-                cert_info["signing_time"] = signer_info.signing_time
+                countersigner = signer_info.countersigner
+                signing_time = countersigner.signing_time if countersigner else None
+                if signing_time is not None:
+                    signing_time = signing_time.replace(microsecond=0)
+                cert_info["signing_time"] = signing_time
                 cert_info["valid_from"] = cert.valid_from
                 cert_info["valid_to"] = cert.valid_to
 

@@ -47,7 +47,10 @@ def cert_fields(content):
             if not cert:
                 continue
 
-            signing_time = signer_info.signing_time
+            countersigner = signer_info.countersigner
+            signing_time = countersigner.signing_time if countersigner else None
+            if signing_time is not None:
+                signing_time = signing_time.replace(microsecond=0)
             fields.append(
                 {
                     "subject": cert.subject.dn,
