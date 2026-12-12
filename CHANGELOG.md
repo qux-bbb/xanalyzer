@@ -1,6 +1,6 @@
 # Change Log
 
-### 未发布
+### 1.4.0（Rust 版）
 - 证书校验拆分为 `Signature:`（文件摘要 + RSA 签名）与 `Trust:`（Windows 系统信任链）：
   自签名或不受信 CA 签发的 PE 不再显示为 `valid`
 - `Trust:` 标注为文件级结论，并注明不检查吊销状态
