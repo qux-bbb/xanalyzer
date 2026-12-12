@@ -15,9 +15,6 @@ authenticode = { version = "0.6", features = ["std", "object"] }
 object = "0.39"
 cms = "0.2"
 x509-cert = "0.2"
-rsa = "0.9"
-sha1 = { version = "0.10", features = ["oid"] }
-sha2 = { version = "0.10", features = ["oid"] }
 der = "0.7"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

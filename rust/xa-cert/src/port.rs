@@ -482,6 +482,54 @@ mod tests {
         }
     }
 
+    /// Small DER encoder for the test below; all lengths here fit in one byte.
+    fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
+        assert!(value.len() < 128, "test encoder only handles short lengths");
+        let mut out = vec![tag, value.len() as u8];
+        out.extend_from_slice(value);
+        out
+    }
+
+    #[test]
+    fn reads_legacy_countersignature_signing_time() {
+        // PKCS#7 SignerInfo carrying signingTime in its signed attributes.
+        let time = tlv(0x17, b"200916200658Z"); // UTCTime
+        let mut attribute = tlv(
+            0x06,
+            &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x05],
+        ); // signingTime
+        attribute.extend(tlv(0x31, &time));
+        let signed_attrs = tlv(0xa0, &tlv(0x30, &attribute));
+        let sid = tlv(0x30, &[tlv(0x30, &[]), tlv(0x02, &[0x01])].concat());
+        let digest = tlv(
+            0x30,
+            &tlv(
+                0x06,
+                &[0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01],
+            ),
+        );
+        let signature_algorithm = tlv(
+            0x30,
+            &tlv(
+                0x06,
+                &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b],
+            ),
+        );
+        let signature = tlv(0x04, &[0x00]);
+        let mut body = tlv(0x02, &[0x01]);
+        body.extend(sid);
+        body.extend(digest);
+        body.extend(signed_attrs);
+        body.extend(signature_algorithm);
+        body.extend(signature);
+        let signer = tlv(0x30, &body);
+        let value = der::asn1::Any::from_der(&signer).expect("SignerInfo decodes");
+        assert_eq!(
+            countersignature_time(&value).as_deref(),
+            Some("2020-09-16 20:06:58+00:00")
+        );
+    }
+
     #[test]
     fn renders_dn_like_signify() {
         let printable = der::asn1::Any::from_der(&[0x13, 0x02, b'C', b'N']).unwrap();
