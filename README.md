@@ -36,11 +36,11 @@
 
 从 [Releases](https://github.com/qux-bbb/xanalyzer/releases) 下载对应的产物。
 
-- **Windows**：下载 `xanalyzer-setup-<version>.exe`。向导顺序为 选择语言 → 安装模式 →
-  目标位置 → 附加任务 → 安装 → 完成；「仅为我安装」不需要管理员权限，「为所有用户
-  安装」装到 `Program Files`（需要 UAC）。可勾选“加入 PATH”（默认勾选；仅为我安装
-  写入用户 PATH，为所有用户安装写入系统 PATH）。`xa` 是指向同一份文件的硬链接，
-  不额外占用磁盘。安装包未签名，首次运行会有 SmartScreen 提示。
+- **Windows**：下载 `xanalyzer-setup-<version>.exe`。安装需要管理员权限，启动时会请求
+  UAC，并为所有用户安装到 `Program Files`。向导顺序为 选择语言 → 目标位置 → 附加任务
+  → 安装 → 完成。可勾选“加入 PATH”（默认勾选，写入系统 PATH）。从旧版本（按用户安装）
+  升级时请先卸载旧版本；安装程序也会从当前用户 PATH 中移除旧条目。`xa` 是指向同一份
+  文件的硬链接，不额外占用磁盘。安装包未签名，首次运行会有 SmartScreen 提示。
 - **Debian / Ubuntu**：`sudo apt install ./xanalyzer_<version>_amd64.deb`，
   `xa` 是 `/usr/bin/xanalyzer` 的符号链接。
 - **其它平台**：下载对应的 zip / tar.gz 解压后放到 PATH；zip 里的 `xa` 是
@@ -112,6 +112,7 @@ cargo build --release
 
 Python 实现（`xanalyzer/`、`setup.py`）自 1.3.0 起不再发布新版本，也不再维护。
 代码暂时保留在仓库中，作为全语料对照测试的基准，后续版本会移除。
+为了让对照结果保持可比，`requirements.txt` 里的依赖版本是冻结的，不跟随 Dependabot 更新。
 
 需要旧版本时，仍可从 PyPI 安装历史版本：
 

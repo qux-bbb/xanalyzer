@@ -37,13 +37,14 @@ libmagic required.
 
 Download the matching asset from [Releases](https://github.com/qux-bbb/xanalyzer/releases).
 
-- **Windows**: `xanalyzer-setup-<version>.exe`. The wizard runs language → install mode →
-  destination → additional tasks → install → finish. "Only for me" needs no administrator
-  rights; "For all users" installs into `Program Files` and triggers UAC. Adding xanalyzer
-  to PATH is an optional task (checked by default; a per-user install writes the user PATH,
-  an all-users install writes the system PATH). `xa` is a hard link to the same file and
-  takes no extra disk space. The installer is not code-signed, so SmartScreen warns on the
-  first run.
+- **Windows**: `xanalyzer-setup-<version>.exe`. Installing requires administrator rights
+  (UAC is requested at startup) and installs for all users into `Program Files`. The wizard
+  runs language → destination → additional tasks → install → finish. Adding xanalyzer to
+  PATH is an optional task (checked by default; it writes the system PATH). When upgrading
+  from an older per-user installation, uninstall the old version first; setup also removes
+  the old entry from the current user's PATH. `xa` is a hard link to the same file and takes
+  no extra disk space. The installer is not code-signed, so SmartScreen warns on the first
+  run.
 - **Debian / Ubuntu**: `sudo apt install ./xanalyzer_<version>_amd64.deb`; `xa` is a
   symbolic link to `/usr/bin/xanalyzer`.
 - **Other platforms**: unzip the matching zip / tar.gz and put it on PATH. In the zip `xa`
@@ -116,7 +117,8 @@ Not implemented yet: terminal colors; macOS is built for arm64 only.
 
 Since 1.3.0 the Python implementation (`xanalyzer/`, `setup.py`) is no longer released or
 maintained. It stays in the repository only as the baseline for the full-corpus comparison
-tests and will be removed in a future release.
+tests and will be removed in a future release. The pinned versions in `requirements.txt` are
+intentionally frozen and not updated by Dependabot, so that comparison baselines stay stable.
 
 Historical versions are still available on PyPI:
 
