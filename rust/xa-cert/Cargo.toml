@@ -11,11 +11,11 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-authenticode = { version = "0.6", features = ["std", "object"] }
-object = "0.39"
-cms = "0.2"
-x509-cert = "0.2"
-der = "0.7"
+authenticode = { version = "0.7", features = ["object"] }
+object = "0.41"
+cms = "0.3.0-rc.2"
+x509-cert = "0.3"
+der = "0.8"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 

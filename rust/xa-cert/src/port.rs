@@ -63,17 +63,18 @@ fn dn_key(oid: &der::asn1::ObjectIdentifier) -> String {
 /// RFC 2253 escaping, as `signify` implements it.
 fn dn_value(value: &der::asn1::Any) -> String {
     let raw = value.value();
-    let text = match u8::from(value.tag()) {
-        0x0c | 0x12 | 0x13 | 0x16 => String::from_utf8_lossy(raw).into_owned(),
-        0x14 => raw.iter().map(|byte| char::from(*byte)).collect(),
-        0x1e => String::from_utf16_lossy(
+    let tag = value.tag();
+    let text = match (tag.class(), tag.number().0) {
+        (der::Class::Universal, 12 | 18 | 19 | 22) => String::from_utf8_lossy(raw).into_owned(),
+        (der::Class::Universal, 20) => raw.iter().map(|byte| char::from(*byte)).collect(),
+        (der::Class::Universal, 30) => String::from_utf16_lossy(
             &raw.as_chunks::<2>()
                 .0
                 .iter()
                 .map(|pair| u16::from_be_bytes(*pair))
                 .collect::<Vec<_>>(),
         ),
-        0x1c => raw
+        (der::Class::Universal, 28) => raw
             .as_chunks::<4>()
             .0
             .iter()
@@ -102,8 +103,9 @@ fn dn_value(value: &der::asn1::Any) -> String {
 /// `subject.dn` / `issuer.dn` from `signify`: most specific RDN first, one attribute each.
 fn name_text(name: &x509_cert::name::Name) -> String {
     let mut parts = Vec::new();
-    for rdn in name.0.iter().rev() {
-        if let Some(attribute) = rdn.0.iter().next() {
+    let rdns: Vec<_> = name.iter_rdn().collect();
+    for rdn in rdns.into_iter().rev() {
+        if let Some(attribute) = rdn.iter().next() {
             parts.push(format!(
                 "{}={}",
                 dn_key(&attribute.oid),
@@ -277,7 +279,12 @@ fn tst_info_time(blob: &[u8]) -> Option<String> {
     let (tst, _) = ber::read(blob, 0)?;
     let fields = ber::children(tst.value)?;
     let time = fields.get(4)?; // version, policy, messageImprint, serialNumber, genTime
-    time_text(Tag::try_from(time.tag).ok()?, time.value)
+    let tag = match time.tag {
+        0x17 => Tag::UtcTime,
+        0x18 => Tag::GeneralizedTime,
+        _ => return None,
+    };
+    time_text(tag, time.value)
 }
 
 /// Legacy Authenticode countersignature: SignerInfo with a `signingTime` attribute.
@@ -344,9 +351,9 @@ fn push_signers(signed: &cms::signed_data::SignedData, out: &mut Vec<Value>, dep
             continue;
         };
         let Some(cert) = certificates.iter().find(|c| {
-            c.tbs_certificate.serial_number == identifier.serial_number
+            c.tbs_certificate().serial_number() == &identifier.serial_number
                 && match (
-                    c.tbs_certificate.issuer.to_der(),
+                    c.tbs_certificate().issuer().to_der(),
                     identifier.issuer.to_der(),
                 ) {
                     (Ok(a), Ok(b)) => a == b,
@@ -355,15 +362,15 @@ fn push_signers(signed: &cms::signed_data::SignedData, out: &mut Vec<Value>, dep
         }) else {
             continue;
         };
-        let body = &cert.tbs_certificate;
+        let body = cert.tbs_certificate();
         let signing_time = signing_time_of(signer);
         out.push(json!({
-            "subject": name_text(&body.subject),
-            "issuer": name_text(&body.issuer),
-            "serial_number": hex_to_decimal(&body.serial_number.to_string()),
+            "subject": name_text(body.subject()),
+            "issuer": name_text(body.issuer()),
+            "serial_number": hex_to_decimal(&body.serial_number().to_string()),
             "signing_time": signing_time,
-            "valid_from": date_text(&body.validity.not_before),
-            "valid_to": date_text(&body.validity.not_after),
+            "valid_from": date_text(&body.validity().not_before),
+            "valid_to": date_text(&body.validity().not_after),
         }));
     }
 

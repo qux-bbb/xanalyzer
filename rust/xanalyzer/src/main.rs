@@ -242,14 +242,23 @@ fn exts_of(value: &Value) -> Vec<String> {
     strings_of(value)
 }
 
+fn hex_lower(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
 fn md5_hex(content: &[u8]) -> String {
     use md5::Digest;
-    format!("{:x}", md5::Md5::digest(content))
+    hex_lower(&md5::Md5::digest(content))
 }
 
 fn sha256_hex(content: &[u8]) -> String {
     use sha2::Digest;
-    format!("{:x}", sha2::Sha256::digest(content))
+    hex_lower(&sha2::Sha256::digest(content))
 }
 
 /// Resource limits for one run. `None` means "no limit", reachable from the command

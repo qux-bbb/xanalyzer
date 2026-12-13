@@ -16,10 +16,10 @@
 
 use std::path::Path;
 
-use authenticode::{PeTrait, SpcIndirectDataContent, authenticode_digest};
+use authenticode::{PeTrait, authenticode_digest};
 use der::{Decode, Encode, SliceReader, Tagged};
 use object::read::pe::{PeFile32, PeFile64};
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use sha2::Digest;
 
@@ -30,6 +30,23 @@ const OID_SHA512: &str = "2.16.840.1.101.3.4.2.3";
 const OID_MD5: &str = "1.2.840.113549.2.5";
 const OID_MESSAGE_DIGEST: &str = "1.2.840.113549.1.9.4";
 const OID_NESTED_SIGNATURE: &str = "1.3.6.1.4.1.311.2.4.1";
+
+/// Minimal `der` 0.8 mirror of `authenticode::SpcIndirectDataContent`.
+///
+/// `authenticode` 0.7 still decodes with `der` 0.7, while the CMS/X.509 stack
+/// is on `der` 0.8. The encapsulated content is therefore decoded with this
+/// local definition instead of mixing the two `der` generations.
+#[derive(Clone, Debug, der::Sequence)]
+struct SpcIndirectDataContent {
+    _data: der::Any,
+    message_digest: AuthenticodeDigestInfo,
+}
+
+#[derive(Clone, Debug, der::Sequence)]
+struct AuthenticodeDigestInfo {
+    digest_algorithm: x509_cert::spki::AlgorithmIdentifierOwned,
+    digest: der::asn1::OctetString,
+}
 
 /// Result of the digest + signature check for one signer.
 #[derive(Clone, Debug)]
@@ -292,8 +309,8 @@ fn find_cert<'a>(
         return None;
     };
     certificates.iter().copied().find(|cert| {
-        cert.tbs_certificate.serial_number == identifier.serial_number
-            && names_equal(&cert.tbs_certificate.issuer, &identifier.issuer)
+        cert.tbs_certificate().serial_number() == &identifier.serial_number
+            && names_equal(cert.tbs_certificate().issuer(), &identifier.issuer)
     })
 }
 
@@ -351,10 +368,10 @@ fn verify_signer(
         return SignatureReport::fail("messageDigest mismatch");
     }
 
-    let Ok(spki) = cert.tbs_certificate.subject_public_key_info.to_der() else {
+    let Ok(spki) = cert.tbs_certificate().subject_public_key_info().to_der() else {
         return SignatureReport::fail("invalid subject public key info");
     };
-    let Ok(public_key) = RsaPublicKey::from_public_key_der(&spki) else {
+    let Ok(public_key) = PublicKey::from_public_key_der(&spki) else {
         return SignatureReport::fail("unsupported public key algorithm");
     };
     let Ok(attributes_der) = attributes.to_der() else {
@@ -407,7 +424,7 @@ fn digest_bytes(oid: &str, data: &[u8]) -> Result<Vec<u8>, String> {
 
 fn verify_pkcs1(
     oid: &str,
-    public_key: &RsaPublicKey,
+    public_key: &PublicKey,
     data: &[u8],
     signature: &[u8],
 ) -> Result<(), String> {

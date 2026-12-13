@@ -1,14 +1,7 @@
 [advisories]
 # cargo audit 会读取本文件（在仓库根目录执行，默认查找 .cargo/audit.toml）。
 # 只登记「已确认不可达 / 无法在当前依赖树里修掉」的条目，其它一律让 CI 报红。
-ignore = [
-  # rsa 0.9 只在 src/cert_verify.rs 里做公钥验签（RsaPublicKey + pkcs1v15::VerifyingKey），
-  # 不涉及私钥解密或签名，Marvin 时序攻击（RUSTSEC-2023-0071）不可达。
-  # rsa 0.10 是 breaking 变更，单独跟进升级。
-  "RUSTSEC-2023-0071",
-
-  # ruzstd 0.8.3 由 object 0.39 间接引入（yara-x 1.25 -> wasmtime 48 仍依赖 object ^0.39），
-  # 当前依赖图里无法升到 0.9.1。该缺陷只在解压 zstd 压缩段时触发，而 xanalyzer 仅用
-  # object 解析 PE 证书表，不调用段解压。待 yara-x 升级到 wasmtime >= 49（object ^0.40）后移除。
-  "RUSTSEC-2026-0344",
-]
+#
+# 当前没有例外：rsa 0.10 修复了 RUSTSEC-2023-0071；object 0.41 带入 ruzstd 0.9.1，
+# RUSTSEC-2026-0344 也已消失。
+ignore = []
