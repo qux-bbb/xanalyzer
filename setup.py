@@ -1,6 +1,12 @@
 from setuptools import setup, find_packages
 
 
+def requirements():
+    with open("requirements.txt", "r", encoding="utf-8") as fh:
+        lines = (line.strip() for line in fh)
+        return [line for line in lines if line and not line.startswith("#")]
+
+
 setup(
     name="xanalyzer",
     version=open("xanalyzer/VERSION", "r").read(),
@@ -23,5 +29,5 @@ setup(
             "xa = xanalyzer.main:main",
         ],
     },
-    install_requires=open("requirements.txt", "r").read().split("\n"),
+    install_requires=requirements(),
 )

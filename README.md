@@ -95,6 +95,7 @@ cargo build --release
 
 Python 实现（`xanalyzer/`、`setup.py`）自 1.3.0 起不再发布新版本，也不再维护。
 代码暂时保留在仓库中，作为全语料对照测试的基准，后续版本会移除。
+为了让对照结果保持可比，`requirements.txt` 里的依赖版本是冻结的，不跟随 Dependabot 更新。
 
 需要旧版本时，仍可从 PyPI 安装历史版本：
 

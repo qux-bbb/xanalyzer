@@ -1,3 +1,6 @@
+# 仅用于 Rust 实现的全语料对照测试（parity 基线），不随发布更新。
+# Python 实现自 1.3.0 起已弃用；这里的版本刻意保持冻结，避免对照基准漂移。
+# 升级前请先跑通 `pytest` 和 `python tools/cli_compare.py --all`。
 python-magic-bin==0.4.14;platform_system=="Windows"
 python-magic==0.4.27;platform_system=="Linux"
 signify==0.5.2
