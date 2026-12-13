@@ -19,6 +19,10 @@ struct Sig {
     bytes: Vec<Option<u8>>,
 }
 
+/// How far past the file size a mapped image may grow. Real images are close to their
+/// file size; the slack only covers sections whose virtual size exceeds the raw size.
+const MAPPED_IMAGE_SLACK: usize = 16 << 20;
+
 /// `[name]` / `signature = 60 68 ??` / `ep_only = true` blocks, entry-point ones only.
 fn parse_db(text: &str) -> Vec<Sig> {
     let mut out: Vec<Sig> = Vec::new();
@@ -62,12 +66,23 @@ fn parse_db(text: &str) -> Vec<Sig> {
     out
 }
 
+/// The allocation size for a mapped image: never larger than the file plus
+/// [`MAPPED_IMAGE_SLACK`], and never smaller than the file.
+fn image_len(size_of_image: usize, file_len: usize) -> usize {
+    size_of_image
+        .min(file_len.saturating_add(MAPPED_IMAGE_SLACK))
+        .max(file_len)
+}
+
 /// `pefile.get_memory_mapped_image()`: headers at 0, every section at its RVA.
 fn mapped_image(bytes: &[u8], pe: &PE) -> Vec<u8> {
     let Some(opt) = &pe.header.optional_header else {
         return bytes.to_vec();
     };
-    let mut image = vec![0u8; (opt.windows_fields.size_of_image as usize).max(bytes.len())];
+    // SizeOfImage is taken straight from the sample, so it must never decide how much
+    // memory we allocate: a tiny PE claiming 0xFFFFFFFF would otherwise ask for 4 GiB.
+    let size = image_len(opt.windows_fields.size_of_image as usize, bytes.len());
+    let mut image = vec![0u8; size];
     let headers = (opt.windows_fields.size_of_headers as usize).min(bytes.len());
     image[..headers].copy_from_slice(&bytes[..headers]);
     for s in &pe.sections {
@@ -204,4 +219,21 @@ pub fn packer_result(
     }
 
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAPPED_IMAGE_SLACK, image_len};
+
+    #[test]
+    fn image_len_never_trusts_size_of_image() {
+        // A 1 KiB file claiming a 4 GiB image must not allocate 4 GiB.
+        assert_eq!(image_len(0xFFFF_FFFF, 1024), 1024 + MAPPED_IMAGE_SLACK);
+        // A normal image keeps its declared size.
+        assert_eq!(image_len(0x3000, 0x1000), 0x3000);
+        // The image is never smaller than the file.
+        assert_eq!(image_len(0x10, 0x1000), 0x1000);
+        // Saturating at the top of the address space.
+        assert_eq!(image_len(usize::MAX, usize::MAX), usize::MAX);
+    }
 }
