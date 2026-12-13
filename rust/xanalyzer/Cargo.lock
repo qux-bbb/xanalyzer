@@ -4181,7 +4181,7 @@ dependencies = [
  "rsa 0.9.10",
  "serde_json",
  "sha1 0.10.7",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "url",
  "windows-sys 0.61.2",
  "x509-cert",
