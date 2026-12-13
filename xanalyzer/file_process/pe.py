@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pefile
 import peutils
-from signify.authenticode.signed_pe import SignedPEFile
+from signify.authenticode.signed_file import SignedPEFile
 
 from xanalyzer.config import Config
 from xanalyzer.utils import log
@@ -247,9 +247,9 @@ class PeAnalyzer:
         pe_file = open(self.file_analyzer.file_path, "rb")
         try:
             pe = SignedPEFile(pe_file)
-            for signed_data in pe.signed_datas:
+            for signed_data in pe.embedded_signatures:
                 signer_info = signed_data.signer_info
-                signer_serial_number = signer_info.serial_number._value
+                signer_serial_number = signer_info.serial_number
                 signer_issuer_dn = signer_info.issuer.dn
                 cert = None
                 for tmp_cert in signed_data.certificates:

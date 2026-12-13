@@ -7,7 +7,7 @@
 import io
 
 import pefile
-from signify.authenticode.signed_pe import SignedPEFile
+from signify.authenticode.signed_file import SignedPEFile
 
 _SECURITY_INDEX = pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_SECURITY"]
 
@@ -32,9 +32,9 @@ def cert_fields(content):
     fields = []
     try:
         signed = SignedPEFile(io.BytesIO(content))
-        for signed_data in signed.signed_datas:
+        for signed_data in signed.embedded_signatures:
             signer_info = signed_data.signer_info
-            serial_number = signer_info.serial_number._value
+            serial_number = signer_info.serial_number
             issuer_dn = signer_info.issuer.dn
             cert = None
             for candidate in signed_data.certificates:
