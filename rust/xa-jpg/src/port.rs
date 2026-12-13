@@ -16,7 +16,7 @@ fn rfind(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .find(|&i| &haystack[i..i + needle.len()] == needle)
 }
 
-pub fn jpg_tail_info(content: Vec<u8>) -> Result<serde_json::Value, String> {
+pub fn jpg_tail_info(content: &[u8]) -> Result<serde_json::Value, String> {
     let ffd9: [u8; 2] = [0xFF, 0xD9];
     let mut out = Map::new();
     out.insert("is_weird".to_string(), json!(false));
@@ -27,7 +27,7 @@ pub fn jpg_tail_info(content: Vec<u8>) -> Result<serde_json::Value, String> {
     }
 
     out.insert("is_weird".to_string(), json!(true));
-    match rfind(&content, &ffd9) {
+    match rfind(content, &ffd9) {
         None => {
             out.insert("has_ffd9".to_string(), json!(false));
         }

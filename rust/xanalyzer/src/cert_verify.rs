@@ -569,7 +569,7 @@ mod tests {
         for name in ["java.exe_", "Hello32.sys_", "Hello64.sys_"] {
             let path = fixture(name);
             let content = std::fs::read(&path).expect("fixture is readable");
-            let certs = crate::cert::cert_fields(content.clone()).expect("cert_fields succeeds");
+            let certs = crate::cert::cert_fields(&content).expect("cert_fields succeeds");
             let count = certs.as_array().expect("array").len();
             assert_eq!(count, verify(&content, Some(&path)).len(), "{name}");
         }
@@ -657,7 +657,7 @@ mod tests {
         let sample = candidates.iter().find_map(|name| {
             let path = Path::new(name);
             let content = std::fs::read(path).ok()?;
-            let fields = crate::cert::cert_fields(content.clone()).expect("cert_fields succeeds");
+            let fields = crate::cert::cert_fields(&content).expect("cert_fields succeeds");
             let count = fields.as_array().map_or(0, Vec::len);
             (count >= 2).then_some((path, content, count))
         });

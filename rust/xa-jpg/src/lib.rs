@@ -67,7 +67,7 @@ fn error(message: String) -> PyErr {
 
 fn jpg_tail_info_inner(content: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::jpg_tail_info(content)?;
+    let out = port::jpg_tail_info(&content)?;
     Ok(out)
 }
 

@@ -71,7 +71,7 @@ fn packer_result_inner(
     yara_source: String,
 ) -> Result<Option<Vec<String>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::packer_result(content, peid_db_text, yara_source)?;
+    let out = port::packer_result(&content, &peid_db_text, &yara_source)?;
     Ok(out)
 }
 

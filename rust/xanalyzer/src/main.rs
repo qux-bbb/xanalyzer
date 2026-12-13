@@ -319,7 +319,7 @@ fn analyze_pe(
     file_size: usize,
     path: &Path,
 ) -> (Vec<(String, String)>, Vec<String>, Vec<String>) {
-    let info = match pe::pe_info(content.to_vec(), exts.to_vec()) {
+    let info = match pe::pe_info(content, exts) {
         Ok(info) => info,
         Err(e) => {
             warning!("{e}");
@@ -388,7 +388,7 @@ fn analyze_pe(
         }
     }
 
-    if let Ok(Value::Array(certs)) = cert::cert_fields(content.to_vec()) {
+    if let Ok(Value::Array(certs)) = cert::cert_fields(content) {
         let results = cert_verify::verify(content, Some(path));
         if !certs.is_empty() {
             info!("contains certificates:");
@@ -444,16 +444,12 @@ fn analyze_pe(
     }
 
     let mut packers: Vec<String> = Vec::new();
-    if let Ok(Some(list)) = packer::packer_result(
-        content.to_vec(),
-        PEID_DB.to_string(),
-        YARA_SOURCE.to_string(),
-    ) {
+    if let Ok(Some(list)) = packer::packer_result(content, PEID_DB, YARA_SOURCE) {
         info!("packer: {}", py_repr_list_str(&list));
         packers = list;
     }
 
-    if exts == [".exe"] {
+    if exts.len() == 1 && exts[0] == ".exe" {
         let imports: Vec<String> = strings_of(info.get("imports").unwrap_or(&Value::Null))
             .into_iter()
             .map(|s| s.to_lowercase())
@@ -509,7 +505,7 @@ fn walk_resources(
             Ok(Entry::DataEntry(data)) => {
                 let mut exts: Vec<String> = Vec::new();
                 if let Ok(bytes) = data.bytes()
-                    && let Ok(value) = filetype::guess_ext(bytes.to_vec())
+                    && let Ok(value) = filetype::guess_ext(bytes)
                 {
                     exts = exts_of(&value);
                 }
@@ -546,7 +542,7 @@ fn resource_exts_for(content: &[u8]) -> Option<Vec<String>> {
     None
 }
 fn analyze_elf(content: &[u8], file_size: usize) -> Vec<String> {
-    if let Ok(elf_size) = elf::elf_size(content.to_vec()) {
+    if let Ok(elf_size) = elf::elf_size(content) {
         // 原实现是 `if elf_size and ...`：为 0 时直接跳过
         if elf_size != 0 && elf_size as usize != file_size {
             warning!(
@@ -558,7 +554,7 @@ fn analyze_elf(content: &[u8], file_size: usize) -> Vec<String> {
             );
         }
     }
-    match elf::elf_packer(content.to_vec()) {
+    match elf::elf_packer(content) {
         Ok(Some(packers)) => {
             info!("packer: {}", py_repr_list_str(&packers));
             packers
@@ -567,7 +563,7 @@ fn analyze_elf(content: &[u8], file_size: usize) -> Vec<String> {
     }
 }
 fn analyze_jpg(content: &[u8]) {
-    let Ok(info) = jpg::jpg_tail_info(content.to_vec()) else {
+    let Ok(info) = jpg::jpg_tail_info(content) else {
         return;
     };
     if !info
@@ -618,7 +614,7 @@ fn analyze_file(path: &Path, minstrlen: i64) {
     info!("sha256: {}", sha256_hex(&content));
 
     let file_type = describe(&content).unwrap_or_else(|_| "data".to_string());
-    let exts = filetype::guess_ext(content.clone())
+    let exts = filetype::guess_ext(&content)
         .map(|v| exts_of(&v))
         .unwrap_or_default();
 
@@ -629,19 +625,19 @@ fn analyze_file(path: &Path, minstrlen: i64) {
         strs::windows_style_file_size(Num::Int(file_size as i64)).unwrap_or_else(|_| String::new());
     info!("windows style file size: {}", size_text);
 
-    let strs = strs::find_strs(content.clone(), minstrlen).unwrap_or_default();
+    let strs = strs::find_strs(&content, minstrlen).unwrap_or_default();
     if !strs.is_empty() {
         info!("str num: {}", strs.len());
     }
-    let wide = strs::find_wide_strs(content.clone(), minstrlen).unwrap_or_default();
+    let wide = strs::find_wide_strs(&content, minstrlen).unwrap_or_default();
     if !wide.is_empty() {
         info!("wide str num: {}", wide.len());
     }
-    let special = strs::find_special_strs(content.clone()).unwrap_or_default();
+    let special = strs::find_special_strs(&content).unwrap_or_default();
     if !special.is_empty() {
         info!("special strs num: {}", special.len());
     }
-    let special_wide = strs::find_special_wide_strs(content.clone()).unwrap_or_default();
+    let special_wide = strs::find_special_wide_strs(&content).unwrap_or_default();
     if !special_wide.is_empty() {
         info!("special wide str num: {}", special_wide.len());
     }

@@ -224,9 +224,9 @@ pub(crate) fn magic_message(content: &[u8]) -> Result<String, String> {
     Ok(magic.message())
 }
 
-pub fn guess_ext(content: Vec<u8>) -> Result<serde_json::Value, String> {
+pub fn guess_ext(content: &[u8]) -> Result<serde_json::Value, String> {
     let magic = magic_db()
-        .best_magic_slice(&content, None)
+        .best_magic_slice(content, None)
         .map_err(|e| format!("RuntimeError: {e}"))?;
-    Ok(json!(exts_for(&magic.message(), &content)))
+    Ok(json!(exts_for(&magic.message(), content)))
 }

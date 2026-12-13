@@ -68,7 +68,7 @@ fn error(message: String) -> PyErr {
 
 fn guess_ext_inner(content: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::guess_ext(content)?;
+    let out = port::guess_ext(&content)?;
     Ok(out)
 }
 
