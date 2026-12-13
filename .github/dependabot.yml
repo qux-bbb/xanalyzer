@@ -1,0 +1,24 @@
+version: 2
+
+# Actions 钉到 commit SHA 后，由这里的 github-actions 生态负责跟进新版本。
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /rust/xanalyzer
+    schedule:
+      interval: weekly
+
+  # Python 实现已冻结为对照基准，不随依赖更新漂移（见 requirements.txt 顶部说明）。
+  # 如需重新启用，删掉 open-pull-requests-limit 即可。
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0

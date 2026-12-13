@@ -100,7 +100,8 @@ Not implemented yet: terminal colors; macOS is built for arm64 only.
 
 Since 1.3.0 the Python implementation (`xanalyzer/`, `setup.py`) is no longer released or
 maintained. It stays in the repository only as the baseline for the full-corpus comparison
-tests and will be removed in a future release.
+tests and will be removed in a future release. The pinned versions in `requirements.txt` are
+intentionally frozen and not updated by Dependabot, so that comparison baselines stay stable.
 
 Historical versions are still available on PyPI:
 
