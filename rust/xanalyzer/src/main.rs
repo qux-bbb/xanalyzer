@@ -418,10 +418,17 @@ fn analyze_pe(
             } else {
                 warning!("    Signature: {}", result.signature.text());
             }
-            if result.trust.status == cert_verify::TrustStatus::Trusted {
-                info!("    Trust: {}", result.trust.text());
-            } else {
-                warning!("    Trust: {}", result.trust.text());
+            match result.trust.as_ref() {
+                Some(trust) => {
+                    if trust.status == cert_verify::TrustStatus::Trusted {
+                        info!("    Trust: {}", trust.text());
+                    } else {
+                        warning!("    Trust: {}", trust.text());
+                    }
+                }
+                None => warning!(
+                    "    Trust: unknown (not evaluated per signature; the file-level result applies to the primary signature)"
+                ),
             }
         }
     }

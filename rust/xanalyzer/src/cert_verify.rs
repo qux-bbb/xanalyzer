@@ -121,12 +121,12 @@ impl TrustReport {
     pub fn text(&self) -> String {
         match self.status {
             TrustStatus::Trusted => format!(
-                "trusted ({}, file-level, revocation not checked)",
+                "trusted ({}, file-level, revocation not checked, chain cache-only)",
                 self.source
             ),
             TrustStatus::Untrusted => {
                 let mut text = format!(
-                    "untrusted ({}, file-level, revocation not checked, 0x{:08X}",
+                    "untrusted ({}, file-level, revocation not checked, chain cache-only, 0x{:08X}",
                     self.source, self.code
                 );
                 if let Some(reason) = self.reason {
@@ -144,17 +144,21 @@ impl TrustReport {
 #[derive(Clone, Debug)]
 pub struct CertVerification {
     pub signature: SignatureReport,
-    pub trust: TrustReport,
+    /// File-level trust. `WinVerifyTrust` evaluates the primary signature only, so
+    /// nested signatures of a dual-signed file carry `None` instead of reusing it.
+    pub trust: Option<TrustReport>,
 }
 
 /// One entry per signature that `cert_fields` also reports.
 pub fn verify(content: &[u8], path: Option<&Path>) -> Vec<CertVerification> {
-    let trust = trust_report(path);
     let mut out = Vec::new();
     if let Ok(pe) = PeFile64::parse(content) {
-        collect(&pe as &dyn PeTrait, &trust, &mut out);
+        collect(&pe as &dyn PeTrait, &mut out);
     } else if let Ok(pe) = PeFile32::parse(content) {
-        collect(&pe as &dyn PeTrait, &trust, &mut out);
+        collect(&pe as &dyn PeTrait, &mut out);
+    }
+    if let Some(primary) = out.first_mut() {
+        primary.trust = Some(trust_report(path));
     }
     out
 }
@@ -168,7 +172,7 @@ fn trust_report(path: Option<&Path>) -> TrustReport {
     TrustReport::not_evaluated()
 }
 
-fn collect(pe: &dyn PeTrait, trust: &TrustReport, out: &mut Vec<CertVerification>) {
+fn collect(pe: &dyn PeTrait, out: &mut Vec<CertVerification>) {
     // Same lenient walk as `cert_fields`: one bad entry does not drop the rest.
     let Ok(Some(range)) = pe.certificate_table_range() else {
         return;
@@ -193,7 +197,7 @@ fn collect(pe: &dyn PeTrait, trust: &TrustReport, out: &mut Vec<CertVerification
             && certificate_type == 0x0002
             && let Some(signed) = parse_signed_data(&table[offset + 8..offset + length])
         {
-            push_signers(pe, &signed, trust, out, 0);
+            push_signers(pe, &signed, out, 0);
         }
         offset += (length + 7) & !7;
     }
@@ -210,7 +214,6 @@ fn parse_signed_data(blob: &[u8]) -> Option<cms::signed_data::SignedData> {
 fn push_signers(
     pe: &dyn PeTrait,
     signed: &cms::signed_data::SignedData,
-    trust: &TrustReport,
     out: &mut Vec<CertVerification>,
     depth: usize,
 ) {
@@ -253,7 +256,7 @@ fn push_signers(
         };
         out.push(CertVerification {
             signature,
-            trust: trust.clone(),
+            trust: None,
         });
     }
 
@@ -270,9 +273,9 @@ fn push_signers(
                 if let Ok(content) = value.decode_as::<cms::content_info::ContentInfo>()
                     && let Ok(inner) = content.content.decode_as::<cms::signed_data::SignedData>()
                 {
-                    push_signers(pe, &inner, trust, out, depth + 1);
+                    push_signers(pe, &inner, out, depth + 1);
                 } else if let Ok(inner) = value.decode_as::<cms::signed_data::SignedData>() {
-                    push_signers(pe, &inner, trust, out, depth + 1);
+                    push_signers(pe, &inner, out, depth + 1);
                 }
             }
         }
@@ -441,8 +444,8 @@ mod win_trust {
 
     use windows_sys::Win32::Security::WinTrust::{
         WINTRUST_ACTION_GENERIC_VERIFY_V2, WINTRUST_DATA, WINTRUST_DATA_0, WINTRUST_FILE_INFO,
-        WTD_CHOICE_FILE, WTD_REVOKE_NONE, WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY,
-        WTD_UI_NONE, WinVerifyTrust,
+        WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOKE_NONE, WTD_STATEACTION_CLOSE,
+        WTD_STATEACTION_VERIFY, WTD_UI_NONE, WinVerifyTrust,
     };
 
     use super::TrustReport;
@@ -460,8 +463,9 @@ mod win_trust {
             pPolicyCallbackData: null_mut(),
             pSIPClientData: null_mut(),
             dwUIChoice: WTD_UI_NONE,
-            // Revocation is not checked: an analysis tool must not depend on the
-            // network, and the output stays deterministic across machines.
+            // Revocation is not checked and chain building must not touch the
+            // network: analysis samples can embed arbitrary AIA URLs, and results
+            // must stay deterministic offline.
             fdwRevocationChecks: WTD_REVOKE_NONE,
             dwUnionChoice: WTD_CHOICE_FILE,
             Anonymous: WINTRUST_DATA_0 {
@@ -470,7 +474,7 @@ mod win_trust {
             dwStateAction: WTD_STATEACTION_VERIFY,
             hWVTStateData: null_mut(),
             pwszURLReference: null_mut(),
-            dwProvFlags: 0,
+            dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL,
             dwUIContext: 0,
             pSignatureSettings: null_mut(),
         };
@@ -507,6 +511,13 @@ mod tests {
         let path = fixture(name);
         let content = std::fs::read(&path).expect("fixture is readable");
         verify(&content, Some(&path))
+    }
+
+    fn primary_trust(results: &[CertVerification]) -> &TrustReport {
+        results[0]
+            .trust
+            .as_ref()
+            .expect("the primary signature carries the file-level trust")
     }
 
     /// Flipping the first byte of the DOS stub changes the hashed image but not
@@ -574,7 +585,7 @@ mod tests {
         };
         assert_eq!(
             trusted.text(),
-            "trusted (windows-store, file-level, revocation not checked)"
+            "trusted (windows-store, file-level, revocation not checked, chain cache-only)"
         );
 
         let untrusted = TrustReport {
@@ -585,7 +596,7 @@ mod tests {
         };
         assert_eq!(
             untrusted.text(),
-            "untrusted (windows-store, file-level, revocation not checked, 0x800B0109 CERT_E_UNTRUSTEDROOT)"
+            "untrusted (windows-store, file-level, revocation not checked, chain cache-only, 0x800B0109 CERT_E_UNTRUSTEDROOT)"
         );
 
         assert_eq!(
@@ -598,14 +609,15 @@ mod tests {
     #[test]
     fn windows_trust_separates_trusted_and_self_signed() {
         let trusted = verify_fixture("java.exe_");
-        assert_eq!(trusted[0].trust.status, TrustStatus::Trusted);
+        assert_eq!(primary_trust(&trusted).status, TrustStatus::Trusted);
 
         // A self-signed sample must not look trusted even though its signature
         // is cryptographically valid.
         for name in ["Hello32.sys_", "Hello64.sys_"] {
             let results = verify_fixture(name);
-            assert_eq!(results[0].trust.status, TrustStatus::Untrusted, "{name}");
-            assert_ne!(results[0].trust.code, 0);
+            let trust = primary_trust(&results);
+            assert_eq!(trust.status, TrustStatus::Untrusted, "{name}");
+            assert_ne!(trust.code, 0, "{name}");
         }
     }
 
@@ -619,15 +631,16 @@ mod tests {
         std::fs::write(&path, &content).expect("temp file is writable");
         let results = verify(&content, Some(&path));
         let _ = std::fs::remove_file(&path);
-        assert_eq!(results[0].trust.status, TrustStatus::Untrusted);
+        assert_eq!(primary_trust(&results).status, TrustStatus::Untrusted);
     }
 
     #[cfg(not(windows))]
     #[test]
     fn trust_is_not_evaluated_off_windows() {
         let results = verify_fixture("java.exe_");
-        assert_eq!(results[0].trust.status, TrustStatus::Unknown);
-        assert!(results[0].trust.text().contains("not evaluated"));
+        let trust = primary_trust(&results);
+        assert_eq!(trust.status, TrustStatus::Unknown);
+        assert!(trust.text().contains("not evaluated"));
     }
 
     /// Dual-signed files are not part of the fixture set (copyrighted system
@@ -656,5 +669,8 @@ mod tests {
         for result in &results {
             assert!(result.signature.valid, "{}", result.signature.text());
         }
+        // File-level trust belongs to the primary signature only.
+        assert!(results[0].trust.is_some());
+        assert!(results[1..].iter().all(|result| result.trust.is_none()));
     }
 }
