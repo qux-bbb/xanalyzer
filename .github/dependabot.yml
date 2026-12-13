@@ -1,22 +1,31 @@
 version: 2
 
-# Actions 钉到 commit SHA 后，由这里的 github-actions 生态负责跟进新版本。
+# 主版本升级（checkout v4->v7、artifact v4->v8、rsa 0.9->0.10 这类）不参与分组，
+# 由 Dependabot 单独开 PR，避免一个 PR 里混进多个 breaking change 无法定位回归。
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
     groups:
-      actions:
+      actions-minor-and-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: cargo
     directory: /rust/xanalyzer
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  # Python 实现已冻结为对照基准，不随依赖更新漂移（见 requirements.txt 顶部说明）。
-  # 如需重新启用，删掉 open-pull-requests-limit 即可。
+  # Python 实现已冻结为对照基准，不跟随版本更新（见 requirements.txt 顶部说明）。
+  # 注意：Dependabot 的「安全更新」不受这里限制，仍会基于仓库告警单独开 PR，
+  # 合入前请看 CI 里的 parity 作业。
   - package-ecosystem: pip
     directory: /
     schedule:
