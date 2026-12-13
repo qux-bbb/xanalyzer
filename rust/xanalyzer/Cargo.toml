@@ -26,7 +26,7 @@ url = "2"
 authenticode = { version = "0.6", features = ["std", "object"] }
 object = "0.39"
 cms = "0.2"
-x509-cert = "0.2"
+x509-cert = "0.3"
 rsa = "0.9"
 sha1 = { version = "0.10", features = ["oid"] }
 der = "0.7"
