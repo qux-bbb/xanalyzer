@@ -70,7 +70,7 @@ fn pe_info_inner(
     exts: Vec<String>,
 ) -> Result<serde_json::Value, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::pe_info(content, exts)?;
+    let out = port::pe_info(&content, &exts)?;
     Ok(out)
 }
 

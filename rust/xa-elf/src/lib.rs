@@ -67,7 +67,7 @@ fn error(message: String) -> PyErr {
 
 fn elf_size_inner(content: Bound<'_, PyAny>) -> Result<i64, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::elf_size(content)?;
+    let out = port::elf_size(&content)?;
     Ok(out)
 }
 
@@ -80,7 +80,7 @@ fn elf_size(content: Bound<'_, PyAny>) -> PyResult<i64> {
 
 fn elf_packer_inner(content: Bound<'_, PyAny>) -> Result<Option<Vec<String>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::elf_packer(content)?;
+    let out = port::elf_packer(&content)?;
     Ok(out)
 }
 

@@ -52,48 +52,101 @@ fn wide_hex_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"(?:(?:[A-Fa-f0-9]\x00){2}){5,}").expect("valid pattern"))
 }
 
+/// Hard cap on how many strings a single file may yield. A crafted sample can match on
+/// almost every offset, so the raw match count must not decide how much memory we use.
+const MAX_STRINGS: usize = 1_000_000;
+/// Hard cap on the total bytes of the extracted strings, in addition to [`MAX_STRINGS`].
+const MAX_STRING_BYTES: usize = 256 << 20;
+
+/// Accumulates matches until one of the caps is reached.
+struct StrBuf {
+    items: Vec<Vec<u8>>,
+    bytes: usize,
+}
+
+impl StrBuf {
+    fn new() -> StrBuf {
+        StrBuf {
+            items: Vec::new(),
+            bytes: 0,
+        }
+    }
+
+    fn full(&self) -> bool {
+        self.items.len() >= MAX_STRINGS || self.bytes >= MAX_STRING_BYTES
+    }
+
+    /// Adds one match; false once a cap is hit.
+    fn push(&mut self, item: &[u8]) -> bool {
+        if self.full() {
+            return false;
+        }
+        self.bytes += item.len();
+        self.items.push(item.to_vec());
+        true
+    }
+
+    fn extend_matches(&mut self, re: &Regex, content: &[u8]) {
+        for m in re.find_iter(content) {
+            if !self.push(m.as_bytes()) {
+                return;
+            }
+        }
+    }
+}
+
 fn find_all(re: &Regex, content: &[u8]) -> Vec<Vec<u8>> {
-    re.find_iter(content)
-        .map(|m| m.as_bytes().to_vec())
-        .collect()
+    let mut buf = StrBuf::new();
+    buf.extend_matches(re, content);
+    buf.items
 }
 
 /// Port of `find_strs` (`xanalyzer/strscan.py:16`).
 ///
 /// `minstrlen` defaults to `4` in the source.
-pub fn find_strs(content: Vec<u8>, minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
-    Ok(find_all(&strs_re(minstrlen), &content))
+pub fn find_strs(content: &[u8], minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
+    Ok(find_all(&strs_re(minstrlen), content))
 }
 
 /// Port of `find_wide_strs` (`xanalyzer/strscan.py:21`).
 ///
 /// `minstrlen` defaults to `4` in the source.
-pub fn find_wide_strs(content: Vec<u8>, minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
-    Ok(find_all(&wide_strs_re(minstrlen), &content))
+pub fn find_wide_strs(content: &[u8], minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
+    Ok(find_all(&wide_strs_re(minstrlen), content))
 }
 
 /// Port of `find_special_strs` (`xanalyzer/strscan.py:28`).
-pub fn find_special_strs(content: Vec<u8>) -> Result<Vec<Vec<u8>>, String> {
-    let mut out: Vec<Vec<u8>> = b64_re()
-        .find_iter(&content)
-        .map(|m| m.as_bytes().to_vec())
+pub fn find_special_strs(content: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    let mut buf = StrBuf::new();
+    for m in b64_re().find_iter(content) {
+        let candidate = m.as_bytes();
         // `re.match` is anchored at the start: a base64 candidate that begins with
         // five or more hex bytes is really a hex string.
-        .filter(|s| !hex_prefix_re().is_match(s))
-        .collect();
-    out.extend(find_all(hex_re(), &content));
-    Ok(out)
+        if hex_prefix_re().is_match(candidate) {
+            continue;
+        }
+        if !buf.push(candidate) {
+            return Ok(buf.items);
+        }
+    }
+    buf.extend_matches(hex_re(), content);
+    Ok(buf.items)
 }
 
 /// Port of `find_special_wide_strs` (`xanalyzer/strscan.py:41`).
-pub fn find_special_wide_strs(content: Vec<u8>) -> Result<Vec<Vec<u8>>, String> {
-    let mut out: Vec<Vec<u8>> = wide_b64_re()
-        .find_iter(&content)
-        .map(|m| m.as_bytes().to_vec())
-        .filter(|s| !wide_hex_prefix_re().is_match(s))
-        .collect();
-    out.extend(find_all(wide_hex_re(), &content));
-    Ok(out)
+pub fn find_special_wide_strs(content: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    let mut buf = StrBuf::new();
+    for m in wide_b64_re().find_iter(content) {
+        let candidate = m.as_bytes();
+        if wide_hex_prefix_re().is_match(candidate) {
+            continue;
+        }
+        if !buf.push(candidate) {
+            return Ok(buf.items);
+        }
+    }
+    buf.extend_matches(wide_hex_re(), content);
+    Ok(buf.items)
 }
 
 const UNITS: [&str; 8] = ["字节", "KB", "MB", "GB", "TB", "PB", "EB", "ZB"];

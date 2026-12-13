@@ -67,7 +67,7 @@ fn error(message: String) -> PyErr {
 
 fn cert_fields_inner(content: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::cert_fields(content)?;
+    let out = port::cert_fields(&content)?;
     Ok(out)
 }
 

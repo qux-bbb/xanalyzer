@@ -433,18 +433,18 @@ fn collect_table(pe: &dyn PeTrait) -> Option<Vec<Value>> {
     Some(out)
 }
 
-pub fn cert_fields(content: Vec<u8>) -> Result<serde_json::Value, String> {
-    if let Ok(pe) = PeFile64::parse(&*content)
+pub fn cert_fields(content: &[u8]) -> Result<serde_json::Value, String> {
+    if let Ok(pe) = PeFile64::parse(content)
         && let Some(list) = collect_table(&pe as &dyn PeTrait)
     {
         return Ok(Value::Array(list));
     }
-    if let Ok(pe) = PeFile32::parse(&*content)
+    if let Ok(pe) = PeFile32::parse(content)
         && let Some(list) = collect_table(&pe as &dyn PeTrait)
     {
         return Ok(Value::Array(list));
     }
-    if PeFile64::parse(&*content).is_ok() || PeFile32::parse(&*content).is_ok() {
+    if PeFile64::parse(content).is_ok() || PeFile32::parse(content).is_ok() {
         return Ok(Value::Null);
     }
     Err("pefile.PEFormatError: not a PE file".to_string())
@@ -461,7 +461,7 @@ mod tests {
             .join("../../tests/test_data")
             .join(name);
         let content = std::fs::read(path).expect("fixture is readable");
-        cert_fields(content)
+        cert_fields(&content)
             .expect("cert_fields succeeds")
             .as_array()
             .cloned()

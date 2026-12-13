@@ -67,7 +67,7 @@ fn error(message: String) -> PyErr {
 
 fn find_strs_inner(content: Bound<'_, PyAny>, minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::find_strs(content, minstrlen)?;
+    let out = port::find_strs(&content, minstrlen)?;
     Ok(out)
 }
 
@@ -82,7 +82,7 @@ fn find_strs(py: Python<'_>, content: Bound<'_, PyAny>, minstrlen: i64) -> PyRes
 
 fn find_wide_strs_inner(content: Bound<'_, PyAny>, minstrlen: i64) -> Result<Vec<Vec<u8>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::find_wide_strs(content, minstrlen)?;
+    let out = port::find_wide_strs(&content, minstrlen)?;
     Ok(out)
 }
 
@@ -101,7 +101,7 @@ fn find_wide_strs(
 
 fn find_special_strs_inner(content: Bound<'_, PyAny>) -> Result<Vec<Vec<u8>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::find_special_strs(content)?;
+    let out = port::find_special_strs(&content)?;
     Ok(out)
 }
 
@@ -116,7 +116,7 @@ fn find_special_strs(py: Python<'_>, content: Bound<'_, PyAny>) -> PyResult<Py<P
 
 fn find_special_wide_strs_inner(content: Bound<'_, PyAny>) -> Result<Vec<Vec<u8>>, String> {
     let content: Vec<u8> = crate::pyconv::FromPy::from_py(&content)?;
-    let out = port::find_special_wide_strs(content)?;
+    let out = port::find_special_wide_strs(&content)?;
     Ok(out)
 }
 

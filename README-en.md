@@ -53,7 +53,9 @@ Download the matching asset from [Releases](https://github.com/qux-bbb/xanalyzer
 ## Usage help
 ```r
 usage: xanalyzer [-h] (-f FILE [FILE ...] | -u URL | --version) [-s] [--deep]
-                 [--minstrlen MINSTRLEN]
+                 [--minstrlen MINSTRLEN] [--max-file-size BYTES] [--max-files NUM]
+                 [--max-depth NUM] [--max-pages NUM] [--crawl-depth NUM]
+                 [--max-queue NUM] [--max-total-bytes BYTES]
 
 Process some files and urls. 'xa' can be used instead of 'xanalyzer'
 
@@ -68,6 +70,21 @@ optional arguments:
   --minstrlen MINSTRLEN
                         minimum length of the string to be extracted, default
                         4, not less than 2
+  --max-file-size BYTES
+                        skip files larger than this, default 512M, 0 means no
+                        limit
+  --max-files NUM       stop after this many files, default 10000, 0 means no
+                        limit
+  --max-depth NUM       stop descending after this many folder levels, default
+                        32, 0 means no limit
+  --max-pages NUM       deep scan: stop after this many pages, default 100
+  --crawl-depth NUM     deep scan: follow links at most this many hops, default
+                        3
+  --max-queue NUM       deep scan: queue at most this many urls, default 1000,
+                        0 means no limit
+  --max-total-bytes BYTES
+                        deep scan: stop after downloading this much, default
+                        64M, 0 means no limit
 ```
 
 ## Usage example

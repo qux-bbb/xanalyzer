@@ -39,14 +39,13 @@ fn compile_time(ts: u32) -> String {
     )
 }
 
-fn strip_nuls(mut bytes: Vec<u8>) -> Vec<u8> {
-    while bytes.first() == Some(&0) {
-        bytes.remove(0);
-    }
-    while bytes.last() == Some(&0) {
-        bytes.pop();
-    }
-    bytes
+fn strip_nuls(bytes: &[u8]) -> Vec<u8> {
+    let start = bytes.iter().position(|b| *b != 0).unwrap_or(bytes.len());
+    let end = bytes
+        .iter()
+        .rposition(|b| *b != 0)
+        .map_or(start, |index| index + 1);
+    bytes[start..end].to_vec()
 }
 
 struct VInfo {
@@ -93,8 +92,8 @@ macro_rules! version_info {
     }};
 }
 
-pub fn pe_info(content: Vec<u8>, exts: Vec<String>) -> Result<serde_json::Value, String> {
-    let pe = PE::parse(&content).map_err(|e| format!("pefile.PEFormatError: {e}"))?;
+pub fn pe_info(content: &[u8], exts: &[String]) -> Result<serde_json::Value, String> {
+    let pe = PE::parse(content).map_err(|e| format!("pefile.PEFormatError: {e}"))?;
 
     let optional_header = pe
         .header
@@ -130,7 +129,7 @@ pub fn pe_info(content: Vec<u8>, exts: Vec<String>) -> Result<serde_json::Value,
             .map(|i| i.filename)
             .or_else(|| debug.codeview_pdb20_debug_info.as_ref().map(|i| i.filename));
         if let Some(bytes) = bytes {
-            let trimmed = strip_nuls(bytes.to_vec());
+            let trimmed = strip_nuls(bytes);
             pdb_path = Some(
                 String::from_utf8(trimmed)
                     .map_err(|_| "UnicodeDecodeError: invalid PDB path".to_string())?,
@@ -152,7 +151,7 @@ pub fn pe_info(content: Vec<u8>, exts: Vec<String>) -> Result<serde_json::Value,
     let sections: Vec<Value> = pe
         .sections
         .iter()
-        .map(|section| json!({ "$bytes": strip_nuls(section.name.to_vec()) }))
+        .map(|section| json!({ "$bytes": strip_nuls(&section.name) }))
         .collect();
 
     // pefile skips imports that come in by ordinal (goblin marks them "ORDINAL n", rva 0).
@@ -171,9 +170,9 @@ pub fn pe_info(content: Vec<u8>, exts: Vec<String>) -> Result<serde_json::Value,
     }
 
     let versioninfo = if pe.is_64 {
-        version_info!(pe64, &content)
+        version_info!(pe64, content)
     } else {
-        version_info!(pe32, &content)
+        version_info!(pe32, content)
     };
 
     let mut out = Map::new();
@@ -196,4 +195,18 @@ pub fn pe_info(content: Vec<u8>, exts: Vec<String>) -> Result<serde_json::Value,
         ),
     );
     Ok(Value::Object(out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_nuls;
+
+    #[test]
+    fn strip_nuls_trims_both_ends() {
+        assert_eq!(strip_nuls(b"\0\0abc\0\0"), b"abc");
+        assert_eq!(strip_nuls(b"abc"), b"abc");
+        assert_eq!(strip_nuls(b"\0\0\0"), b"");
+        assert_eq!(strip_nuls(b""), b"");
+        assert_eq!(strip_nuls(b"\0a\0b\0"), b"a\0b");
+    }
 }
