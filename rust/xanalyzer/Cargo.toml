@@ -29,7 +29,7 @@ cms = "0.2"
 x509-cert = "0.2"
 rsa = "0.9"
 sha1 = { version = "0.10", features = ["oid"] }
-der = "0.7"
+der = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
