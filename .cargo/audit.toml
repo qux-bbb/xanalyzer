@@ -2,6 +2,11 @@
 # cargo audit 会读取本文件（在仓库根目录执行，默认查找 .cargo/audit.toml）。
 # 只登记「已确认不可达 / 无法在当前依赖树里修掉」的条目，其它一律让 CI 报红。
 #
-# 当前没有例外：rsa 0.10 修复了 RUSTSEC-2023-0071；object 0.41 带入 ruzstd 0.9.1，
-# RUSTSEC-2026-0344 也已消失。
-ignore = []
+# RUSTSEC-2026-0543：chrono 0.4.46 unmaintained，且没有 fixed upgrade。
+# xanalyzer 自己的时间戳已经改用 jiff，Rust 直接依赖里不再有 chrono；
+# 但 yara-x-proto 1.25.0 仍无条件依赖 chrono ^0.4.45（用于 YAML 时间解析），
+# 在当前依赖树里无法移除。等 yara-x 上游去掉 chrono（或改用其它时间库）后删除本条。
+#
+# 更早的两条例外已修复：rsa 0.10 修复了 RUSTSEC-2023-0071；object 0.41 带入
+# ruzstd 0.9.1，RUSTSEC-2026-0344 也已消失。
+ignore = ["RUSTSEC-2026-0543"]
