@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 
-use chrono::Local;
+use jiff::Zoned;
 use serde_json::Value;
 
 #[path = "../../xa-cert/src/port.rs"]
@@ -40,7 +40,7 @@ const VERSION: &str = include_str!("../../../xanalyzer/VERSION");
 const TOOLS_INFO: &str = include_str!("../../../xanalyzer/data/tools_info.json");
 
 fn stamp() -> String {
-    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    Zoned::now().strftime("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 struct SaveCtx {
@@ -1163,7 +1163,7 @@ fn main() {
     if save {
         let analyze_path = PathBuf::from(format!(
             "xanalyzer_{}",
-            Local::now().format("%Y%m%d_%H%M%S")
+            Zoned::now().strftime("%Y%m%d_%H%M%S")
         ));
         let data_path = analyze_path.join("data");
         let _ = fs::create_dir_all(&data_path);
@@ -1310,6 +1310,28 @@ mod tests {
         assert_eq!(parse_size("--max-file-size", "512"), 512);
         assert_eq!(parse_size("--max-file-size", "512M"), 512 << 20);
         assert_eq!(parse_size("--max-file-size", "1G"), 1 << 30);
+    }
+
+    #[test]
+    fn timestamp_formats_match_previous_chrono_output() {
+        let zoned = jiff::Timestamp::from_second(0)
+            .unwrap()
+            .to_zoned(jiff::tz::TimeZone::UTC);
+        assert_eq!(
+            zoned.strftime("%Y-%m-%d %H:%M:%S").to_string(),
+            "1970-01-01 00:00:00"
+        );
+        assert_eq!(
+            zoned.strftime("%Y%m%d_%H%M%S").to_string(),
+            "19700101_000000"
+        );
+        let s = stamp();
+        assert_eq!(s.len(), 19);
+        assert_eq!(&s[4..5], "-");
+        assert_eq!(&s[7..8], "-");
+        assert_eq!(&s[10..11], " ");
+        assert_eq!(&s[13..14], ":");
+        assert_eq!(&s[16..17], ":");
     }
 
     #[test]
