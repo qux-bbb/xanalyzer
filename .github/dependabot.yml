@@ -2,6 +2,7 @@ version: 2
 
 # 主版本升级（checkout v4->v7、artifact v4->v8、rsa 0.9->0.10 这类）不参与分组，
 # 由 Dependabot 单独开 PR，避免一个 PR 里混进多个 breaking change 无法定位回归。
+# 例外：jiff 主版本暂不自动升级，原因见下方 cargo 配置中的 ignore。
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -22,6 +23,12 @@ updates:
       cargo-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    # jiff 1.x 将 Zoned 重命名为 ZonedDateTime，且当前 pure-magic 0.5.2 仍要求 jiff ^0.2；
+    # 升级主版本会同时保留两份 jiff，暂不自动升级，等 pure-magic 支持 1.x 后整体迁移再删除此条。
+    # 安全更新不受 ignore 限制，若出现 jiff 漏洞仍会单独开 PR。
+    ignore:
+      - dependency-name: "jiff"
+        update-types: ["version-update:semver-major"]
 
   # Python 实现已冻结为对照基准，不跟随版本更新（见 requirements.txt 顶部说明）。
   # 注意：Dependabot 的「安全更新」不受这里限制，仍会基于仓库告警单独开 PR，
